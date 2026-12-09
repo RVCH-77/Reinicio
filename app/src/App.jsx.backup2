@@ -1,0 +1,185 @@
+import { useCallback, useEffect, useState } from 'react'
+import { Power, WifiOff } from 'lucide-react'
+import Header from './components/Header'
+import NavBar from './components/NavBar'
+import CheckoutModal from './components/CheckoutModal'
+import VideoModal from './components/VideoModal'
+import TextoPlanoModal from './components/TextoPlanoModal'
+import AyudaModal from './components/AyudaModal'
+import Toast from './components/Toast'
+import Inicio from './pages/Inicio'
+import Suscripciones from './pages/Suscripciones'
+import Nuevo from './pages/Nuevo'
+import Categorias from './pages/Categorias'
+import Resultados from './pages/Resultados'
+import { VIDEOS, TEXTO_PLANO, cargarCatalogo } from './data/cursos'
+import { puedeVer, buscarPlan, nivelDe } from './utils/acceso'
+
+// 1) Primero carga el catÃ¡logo de la API; 2) cuando estÃ¡ listo, muestra la app
+export default function App() {
+  const [estado, setEstado] = useState('cargando')
+
+  const cargar = useCallback(() => {
+    setEstado('cargando')
+    cargarCatalogo()
+      .then(() => setEstado('listo'))
+      .catch(() => setEstado('error'))
+  }, [])
+
+  useEffect(() => { cargar() }, [cargar])
+
+  if (estado === 'cargando') {
+    return (
+      <div className="pantalla-carga">
+        <Power size={44} strokeWidth={2.4} className="pantalla-carga__logo" />
+        <p>Cargando contenido</p>
+      </div>
+    )
+  }
+
+  if (estado === 'error') {
+    return (
+      <div className="pantalla-carga">
+        <WifiOff size={40} strokeWidth={1.6} />
+        <p>No pudimos conectar con el servidor.</p>
+        <button className="btn btn--primario" onClick={cargar}>Reintentar</button>
+      </div>
+    )
+  }
+
+  return <Reinicio />
+}
+
+function Reinicio() {
+  const [pagina, setPagina] = useState('inicio')
+  const [categoria, setCategoria] = useState('todas')
+  const [busqueda, setBusqueda] = useState('')
+
+  // --- SuscripciÃ³n (simulada) ---
+  const [suscripcion, setSuscripcion] = useState(null)
+  const [periodo, setPeriodo] = useState('mensual')
+  const [planEnCheckout, setPlanEnCheckout] = useState(null)
+
+  // --- Ventanas y avisos ---
+  const [itemAbierto, setItemAbierto] = useState(null)
+  
+  const [ultimoItem, setUltimoItem] = useState(
+    () => [...VIDEOS, ...TEXTO_PLANO].sort((a, b) => nivelDe(a.planRequerido) - nivelDe(b.planRequerido))[0] ?? null
+  )
+  const [ayudaAbierta, setAyudaAbierta] = useState(false)
+  const [toast, setToast] = useState('')
+
+  const planUsuario = suscripcion?.planId ?? null
+
+  useEffect(() => {
+    if (!toast) return
+    const t = setTimeout(() => setToast(''), 3000)
+    return () => clearTimeout(t)
+  }, [toast])
+
+  const navegar = (destino, cat) => {
+    setBusqueda('')
+    setPagina(destino)
+    if (cat) setCategoria(cat)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  const abrirItem = (item) => {
+    setItemAbierto(item)
+    if (puedeVer(planUsuario, item.planRequerido)) setUltimoItem(item)
+  }
+
+  const irAPlanes = () => {
+    setItemAbierto(null)
+    navegar('suscripciones')
+  }
+
+  const cerrarItem = useCallback(() => setItemAbierto(null), [])
+  const cerrarAyuda = useCallback(() => setAyudaAbierta(false), [])
+  const cerrarCheckout = useCallback(() => setPlanEnCheckout(null), [])
+
+  const pagoExitoso = (sub) => {
+    setSuscripcion(sub)
+    setToasts(`SuscripciÃ³n activa: ${buscarPlan(sub.planId).nombre}`)
+  }
+
+  const cancelarSuscripcion = () => {
+    setSuscripcion(null)
+    setToast('SuscripciÃ³n cancelada')
+  }
+
+  const cerrarSesion = () => {
+    setSuscripcion(null)
+    navegar('inicio')
+    setToast('SesiÃ³n cerrada')
+  }
+
+  const esTextoPlanoAbierto = itemAbierto ? ('imagenUrl' in itemAbierto || 'pdfUrl' in itemAbierto) : false
+
+  const renderPagina = () => {
+    if (busqueda.trim()) {
+      return (
+        <Resultados busqueda={busqueda} planUsuario={planUsuario} onAbrirVideo={abrirItem} onLimpiar={() => setBusqueda('')} />
+      )
+    }
+    switch (pagina) {
+      case 'suscripciones':
+        return (
+          <Suscripciones
+            planUsuario={planUsuario}
+            periodo={periodo}
+            onCambiarPeriodo={setPeriodo}
+            onElegirPlan={setPlanEnCheckout}
+          />
+        )
+      case 'nuevo':
+        return <Nuevo planUsuario={planUsuario} onAbrirVideo={abrirItem} />
+      case 'categorias':
+        return (
+          <Categorias
+            categoria={categoria}
+            planUsuario={planUsuario}
+            onAbrirVideo={abrirItem}
+            onCambiarCategoria={setCategoria}
+          />
+        )
+      default:
+        return <Inicio planUsuario={planUsuario} ultimoVideo={ultimoItem} onAbrirVideo={abrirItem} onNavegar={navegar} />
+    }
+  }
+
+  return (
+    <div className="app">
+      <Header
+        busqueda={busqueda}
+        onBuscar={setBusqueda}
+        onInicio={() => navegar('inicio')}
+        onAyuda={() => setAyudaAbierta(true)}
+        suscripcion={suscripcion}
+        onIrPlanes={() => navegar('suscripciones')}
+        onCancelar={cancelarSuscripcion}
+        onCerrarSesion={cerrarSesion}
+      />
+
+      <NavBar pagina={busqueda.trim() ? null : pagina} categoria={categoria} onNavegar={navegar} />
+
+      <main className="contenido">{renderPagina()}</main>
+
+      {planEnCheckout && (
+        <CheckoutModal plan={planEnCheckout} periodo={periodo} onCerrar={cerrarCheckout} onExito={pagoExitoso} />
+      )}
+      
+      {itemAbierto && (
+        esTextoPlanoAbierto ? (
+          <TextoPlanoModal item={itemAbierto} planUsuario={planUsuario} onCerrar={cerrarItem} onIrPlanes={irAPlanes} />
+        ) : (
+          <VideoModal video={itemAbierto} planUsuario={planUsuario} onCerrar={cerrarItem} onIrPlanes={irAPlanes} />
+        )
+      )}
+
+      {ayudaAbierta && <AyudaModal onCerrar={cerrarAyuda} />}
+
+      <Toast mensaje={toast} />
+    </div>
+  )
+}

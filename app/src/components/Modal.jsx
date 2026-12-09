@@ -1,0 +1,26 @@
+import { useEffect } from 'react'
+import { X } from 'lucide-react'
+
+export default function Modal({ titulo, onCerrar, children, ancho = 520 }) {
+  useEffect(() => {
+    const tecla = (e) => { if (e.key === 'Escape') onCerrar() }
+    document.addEventListener('keydown', tecla)
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.removeEventListener('keydown', tecla)
+      document.body.style.overflow = ''
+    }
+  }, [onCerrar])
+
+  return (
+    <div className="modal-fondo" onMouseDown={(e) => { if (e.target === e.currentTarget) onCerrar() }}>
+      <div className="modal" role="dialog" aria-modal="true" aria-label={titulo} style={{ maxWidth: ancho }}>
+        <div className="modal__cabecera">
+          <h2 className="modal__titulo">{titulo}</h2>
+          <button className="icono-btn" onClick={onCerrar} aria-label="Cerrar"><X size={20} /></button>
+        </div>
+        {children}
+      </div>
+    </div>
+  )
+}

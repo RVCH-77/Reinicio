@@ -1,0 +1,9 @@
+{
+  "name": "reinicio-demo",
+  "private": true,
+  "scripts": {
+    "instalar": "npm install --prefix api && npm install --prefix app && npm install --prefix panel",
+    "construir": "npm run build --prefix app && npm run build --prefix panel",
+    "iniciar": "npm start --prefix api"
+  }
+}

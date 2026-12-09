@@ -1,0 +1,14 @@
+node_modules/
+*/node_modules/
+.env
+**/.env
+api/uploads/videos/*
+api/uploads/miniaturas/*
+!api/uploads/videos/.gitkeep
+!api/uploads/miniaturas/.gitkeep
+archivos/
+*.mp4
+*.mov
+*.avi
+*.mkv
+*.log
