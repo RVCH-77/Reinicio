@@ -11,7 +11,7 @@ function obtenerUrlDescarga(origen) {
   return `/api/descargas/${partes[1]}`
 }
 
-export default function TextoPlanoModal({ item, planUsuario, onCerrar, onIrPlanes }) {
+export default function TextoPlanoModal({ item, planUsuario, onCerrar, onIrPlanes, onDesbloquear }) {
   const libre = puedeVer(planUsuario, item.planRequerido)
   const planNecesario = buscarPlan(item.planRequerido)
   const esPlanMasAlto = planNecesario?.nivel === Math.max(...PLANES.map((p) => p.nivel))
@@ -79,9 +79,19 @@ export default function TextoPlanoModal({ item, planUsuario, onCerrar, onIrPlane
             <p style={{ marginTop: '1rem' }}>
               Este contenido se incluye con el {planNecesario?.nombre.toLowerCase()}{esPlanMasAlto ? '' : ' o superior'}.
             </p>
-            <button className="btn btn--primario" onClick={onIrPlanes} style={{ marginTop: '1rem' }}>
-              Ver planes
-            </button>
+            {planUsuario && planNecesario && onDesbloquear ? (
+              <button
+                className="btn btn--primario"
+                onClick={() => onDesbloquear(planNecesario)}
+                style={{ marginTop: '1rem' }}
+              >
+                Agregar curso ({planNecesario.nombre})
+              </button>
+            ) : (
+              <button className="btn btn--primario" onClick={onIrPlanes} style={{ marginTop: '1rem' }}>
+                Ver planes
+              </button>
+            )}
           </div>
         )}
       </div>

@@ -23,6 +23,9 @@ export async function crearSuscripcion({ planId, periodo, tarjeta }) {
     id: 'sub_' + Math.random().toString(36).slice(2, 10),
     planId,
     periodo,
+    correo: tarjeta.correo || '',
+    nombre: tarjeta.nombre || '',
+    ultimos4: numero.slice(-4),
     estado: 'active',
     creada: new Date().toISOString(),
   }

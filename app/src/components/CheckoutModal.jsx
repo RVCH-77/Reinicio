@@ -13,8 +13,36 @@ const formatearVence = (v) => {
 
 const sinAccion = () => {}
 
-export default function CheckoutModal({ plan, periodo, onCerrar, onExito, onPastilla }) {
-  const [form, setForm] = useState({ correo: '', nombre: '', numero: '', vence: '', cvc: '' })
+const leerPerfilGuardado = () => {
+  try {
+    return JSON.parse(localStorage.getItem('reinicio_perfil') || 'null') || {}
+  } catch {
+    return {}
+  }
+}
+
+export default function CheckoutModal({
+  plan,
+  periodo,
+  suscripcionActual = null,
+  tienePastilla = false,
+  onCerrar,
+  onExito,
+  onPastilla,
+  onCompletarDirecto,
+}) {
+  const perfilGuardado = leerPerfilGuardado()
+  const correoInicial = suscripcionActual?.correo || perfilGuardado.correo || ''
+  const nombreInicial = suscripcionActual?.nombre || perfilGuardado.nombre || ''
+  const modoSoloPago = Boolean(suscripcionActual && correoInicial.trim() && nombreInicial.trim())
+
+  const [form, setForm] = useState({
+    correo: correoInicial,
+    nombre: nombreInicial,
+    numero: '',
+    vence: '',
+    cvc: '',
+  })
   const [errores, setErrores] = useState({})
   // formulario -> procesando -> pastilla (después de pagar, antes de llevarte al curso)
   const [estado, setEstado] = useState('formulario')
@@ -26,8 +54,10 @@ export default function CheckoutModal({ plan, periodo, onCerrar, onExito, onPast
 
   const validar = () => {
     const e = {}
-    if (!/^\S+@\S+\.\S+$/.test(form.correo)) e.correo = 'Escribe un correo válido.'
-    if (form.nombre.trim().length < 3) e.nombre = 'Escribe el nombre como aparece en la tarjeta.'
+    if (!modoSoloPago) {
+      if (!/^\S+@\S+\.\S+$/.test(form.correo)) e.correo = 'Escribe un correo válido.'
+      if (form.nombre.trim().length < 3) e.nombre = 'Escribe el nombre como aparece en la tarjeta.'
+    }
     if (form.numero.replace(/\s/g, '').length !== 16) e.numero = 'La tarjeta debe tener 16 dígitos.'
     if (!/^(0[1-9]|1[0-2])\/\d{2}$/.test(form.vence)) e.vence = 'Usa el formato MM/AA.'
     if (!/^\d{3,4}$/.test(form.cvc)) e.cvc = '3 o 4 dígitos.'
@@ -45,7 +75,11 @@ export default function CheckoutModal({ plan, periodo, onCerrar, onExito, onPast
     try {
       const sub = await crearSuscripcion({ planId: plan.id, periodo, tarjeta: form })
       onExito(sub)
-      setEstado('pastilla')
+      if (tienePastilla && onCompletarDirecto) {
+        onCompletarDirecto(sub)
+      } else {
+        setEstado('pastilla')
+      }
     } catch (err) {
       setErrorPago(err.message)
       setEstado('formulario')
@@ -70,21 +104,31 @@ export default function CheckoutModal({ plan, periodo, onCerrar, onExito, onPast
 
   const procesando = estado === 'procesando'
 
+  const tituloModal = modoSoloPago ? `Agregar curso (${plan.nombre})` : `Suscribirme al ${plan.nombre}`
+
   return (
-    <Modal titulo={`Suscribirme al ${plan.nombre}`} onCerrar={procesando ? sinAccion : onCerrar}>
+    <Modal titulo={tituloModal} onCerrar={procesando ? sinAccion : onCerrar}>
       <div className="checkout__resumen">
         <span>{plan.nombre}, pago {periodo}</span>
         <strong>{formatoMXN(precio)} MXN</strong>
       </div>
 
       <form className="checkout" onSubmit={pagar} noValidate>
-        <Campo etiqueta="Correo" error={errores.correo}>
-          <input type="email" autoComplete="email" value={form.correo} onChange={(e) => cambiar('correo', e.target.value)} disabled={procesando} />
-        </Campo>
+        {modoSoloPago ? (
+          <p className="checkout__nota" style={{ textAlign: 'left', margin: 0 }}>
+            Cuenta: <strong>{form.nombre}</strong> ({form.correo}). Ingresa tu método de pago para completar.
+          </p>
+        ) : (
+          <>
+            <Campo etiqueta="Correo" error={errores.correo}>
+              <input type="email" autoComplete="email" value={form.correo} onChange={(e) => cambiar('correo', e.target.value)} disabled={procesando} />
+            </Campo>
 
-        <Campo etiqueta="Nombre en la tarjeta" error={errores.nombre}>
-          <input autoComplete="cc-name" value={form.nombre} onChange={(e) => cambiar('nombre', e.target.value)} disabled={procesando} />
-        </Campo>
+            <Campo etiqueta="Nombre en la tarjeta" error={errores.nombre}>
+              <input autoComplete="cc-name" value={form.nombre} onChange={(e) => cambiar('nombre', e.target.value)} disabled={procesando} />
+            </Campo>
+          </>
+        )}
 
         <Campo etiqueta="Número de tarjeta" error={errores.numero}>
           <input inputMode="numeric" autoComplete="cc-number" placeholder="0000 0000 0000 0000"

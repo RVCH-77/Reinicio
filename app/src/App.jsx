@@ -147,6 +147,25 @@ function Reinicio({ catalogo }) {
     navegar('suscripciones')
   }
 
+  const irACheckoutDirecto = (planObjetivo) => {
+    setCategoriaPendiente(itemAbierto?.categoria ?? null)
+    setItemAbierto(null)
+    setPlanEnCheckout(planObjetivo)
+  }
+
+  const completarCheckoutDirecto = (sub) => {
+    setPlanEnCheckout(null)
+    if (categoriaPendiente) {
+      navegar('categorias', categoriaPendiente)
+    }
+    const planComprado = sub ? buscarPlan(sub.planId) : null
+    const planCompleto = PLANES[PLANES.length - 1]
+    if (planCompleto && planComprado && planComprado.id !== planCompleto.id && planComprado.nivel === 2) {
+      setUpsellPendiente(false)
+      setUpsellAbierto(true)
+    }
+  }
+
   const cerrarItem = useCallback(() => setItemAbierto(null), [])
   const cerrarAyuda = useCallback(() => setAyudaAbierta(false), [])
   const cerrarCheckout = useCallback(() => setPlanEnCheckout(null), [])
@@ -297,9 +316,12 @@ function Reinicio({ catalogo }) {
         <CheckoutModal
           plan={planEnCheckout}
           periodo={periodo}
+          suscripcionActual={suscripcion}
+          tienePastilla={Boolean(pastilla)}
           onCerrar={cerrarCheckout}
           onExito={pagoExitoso}
           onPastilla={elegirPastilla}
+          onCompletarDirecto={completarCheckoutDirecto}
         />
       )}
 
@@ -310,6 +332,7 @@ function Reinicio({ catalogo }) {
             planUsuario={planUsuario}
             onCerrar={cerrarItem}
             onIrPlanes={irAPlanes}
+            onDesbloquear={irACheckoutDirecto}
           />
         ) : (
           <VideoModal
@@ -317,6 +340,7 @@ function Reinicio({ catalogo }) {
             planUsuario={planUsuario}
             onCerrar={cerrarItem}
             onIrPlanes={irAPlanes}
+            onDesbloquear={irACheckoutDirecto}
             onAnterior={videoAnterior ? () => abrirItem(videoAnterior) : null}
             onSiguiente={videoSiguiente ? () => abrirItem(videoSiguiente) : null}
           />

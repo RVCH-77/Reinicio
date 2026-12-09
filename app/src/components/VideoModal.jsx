@@ -9,6 +9,7 @@ export default function VideoModal({
   planUsuario,
   onCerrar,
   onIrPlanes,
+  onDesbloquear,
   onAnterior,
   onSiguiente,
 }) {
@@ -92,7 +93,13 @@ export default function VideoModal({
             <div className="reproductor__bloqueo">
               <Lock size={30} />
               <p>Este curso se incluye con el {planNecesario?.nombre.toLowerCase()}{esPlanMasAlto ? '' : ' o superior'}.</p>
-              <button className="btn btn--primario" onClick={onIrPlanes}>Ver planes</button>
+              {planUsuario && planNecesario && onDesbloquear ? (
+                <button className="btn btn--primario" onClick={() => onDesbloquear(planNecesario)}>
+                  Agregar curso ({planNecesario.nombre})
+                </button>
+              ) : (
+                <button className="btn btn--primario" onClick={onIrPlanes}>Ver planes</button>
+              )}
             </div>
           </>
         )}
