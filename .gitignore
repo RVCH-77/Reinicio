@@ -12,3 +12,4 @@ archivos/
 *.avi
 *.mkv
 *.log
+api/uploads/documentacion/*.zip
