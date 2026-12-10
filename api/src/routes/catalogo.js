@@ -26,11 +26,28 @@ router.get('/', async (req, res, next) => {
       ORDER BY tp.orden ASC, tp.id DESC
     `)
 
+    let documentosEstado = []
+    try {
+      const [docsEstado] = await db.query(
+        'SELECT id, estado, titulo, archivo, actualizado_en FROM documentos_estado WHERE publicado = 1 ORDER BY estado ASC, id DESC'
+      )
+      documentosEstado = docsEstado.map((d) => ({
+        id: d.id,
+        estado: d.estado,
+        titulo: d.titulo,
+        archivo: d.archivo,
+        pdfUrl: d.archivo ? `/uploads/documentacion/${d.archivo}` : null,
+      }))
+    } catch {
+      documentosEstado = []
+    }
+
     res.json({
       planes: planes.map(planParaApp),
       categorias: categorias.map(categoriaParaApp),
       videos: videos.map(videoParaApp),
       textoPlano: textoPlano.map(textoPlanoParaApp),
+      documentosEstado,
     })
   } catch (err) {
     next(err)
