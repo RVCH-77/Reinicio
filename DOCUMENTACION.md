@@ -34,6 +34,8 @@ El repositorio reúne varios módulos dentro de la misma raíz:
 > Los cambios recientes aplicados directamente sobre producción (filtro y apertura de PDFs por estado, desbloqueo de **Banco de ayuda** para los 3 planes, ocultamiento de **Iniciar sesión** con plan activo, barra de navegación solo con **Cursos**, y redirección directa a **Cursos** al tener plan) se encuentran compilados en **`app/dist/assets/index-CoaBekH4.js`** y **`app/dist/index.html` (`?v=19`)**.
 >
 > El código en `app/src/` corresponde a una versión anterior; correr `vite build` sobrescribiría `app/dist/` y revertiría esas funcionalidades.
+>
+> **Protección activa en `package.json`:** `npm run build` (en `app/package.json`) y `npm run construir` (en `package.json` raíz) están bloqueados intencionalmente y abortan con código `1` para evitar sobrescribir `app/dist/` por accidente. Para compilar solo el panel administrativo usa `npm run construir:panel`; únicamente cuando `app/src/` esté sincronizado existe `build:force` en `app/package.json`.
 
 ### Qué pasa si alguien ejecuta `npm run build` por error (y cómo recuperarlo)
 Si en `git status` ves:
