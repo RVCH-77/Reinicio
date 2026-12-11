@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "node -e \"console.error('BLOQUEADO: app/src esta desfasado respecto a app/dist. No ejecutes build para evitar sobrescribir produccion.'); process.exit(1)\"",
+    "build:force": "vite build",
     "preview": "vite preview"
   },
   "dependencies": {
