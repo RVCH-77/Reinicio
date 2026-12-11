@@ -1,17 +1,17 @@
-import { Sparkles } from 'lucide-react'
-import VideoCard from '../components/VideoCard'
-import TextoPlanoCard from '../components/TextoPlanoCard'
-import { VIDEOS, TEXTO_PLANO } from '../data/cursos'
+import { Sparkles } from "lucide-react";
+import VideoCard from "../components/VideoCard";
+import TextoPlanoCard from "../components/TextoPlanoCard";
+import { VIDEOS, TEXTO_PLANO } from "../data/cursos";
 
-const normalizar = (t = '') =>
-  t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
+const normalizar = (t = "") =>
+  t
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim();
 
 function renderTarjeta(item, planUsuario, onAbrirVideo, prefijo) {
-  const esTextoPlano =
-    'imagenUrl' in item ||
-    'pdfUrl' in item ||
-    ('videoUrl' in item && !item.duracionSeg)
-
+  const esTextoPlano = "imagenUrl" in item || "pdfUrl" in item;
   return esTextoPlano ? (
     <TextoPlanoCard
       key={`${prefijo}-tp-${item.id}`}
@@ -26,75 +26,70 @@ function renderTarjeta(item, planUsuario, onAbrirVideo, prefijo) {
       planUsuario={planUsuario}
       onAbrir={onAbrirVideo}
     />
-  )
+  );
 }
 
-export default function Nuevo({
-  planUsuario,
-  onAbrirVideo,
-  pastilla = '',
-  videos = VIDEOS,
-  textoPlano = TEXTO_PLANO,
-}) {
-  const todoContenido = [...videos, ...textoPlano]
-  const marcadosNuevos = todoContenido.filter((item) => Boolean(item.nuevo))
-  const nuevos =
-    marcadosNuevos.length > 0
-      ? marcadosNuevos
-      : [...todoContenido].sort((a, b) => (b.id ?? 0) - (a.id ?? 0)).slice(0, 6)
+export default function Nuevo({ planUsuario, onAbrirVideo, pastilla = "" }) {
+  const todoContenido = [...VIDEOS, ...TEXTO_PLANO];
+  const nuevos = todoContenido.filter((item) => item.nuevo);
 
   const masVistos = [...todoContenido]
     .sort(
       (a, b) =>
         (b.vistas ?? b.reproducciones ?? b.id ?? 0) -
-        (a.vistas ?? a.reproducciones ?? a.id ?? 0)
+        (a.vistas ?? a.reproducciones ?? a.id ?? 0),
     )
-    .slice(0, 6)
+    .slice(0, 6);
 
   const masVueltosAVer = [...todoContenido]
     .sort((a, b) => {
-      const scoreB = b.repeticiones ?? b.vueltoAVer ?? ((b.id ?? 0) * 7) % 19
-      const scoreA = a.repeticiones ?? a.vueltoAVer ?? ((a.id ?? 0) * 7) % 19
-      return scoreB - scoreA
+      const scoreB = b.repeticiones ?? b.vueltoAVer ?? ((b.id ?? 0) * 7) % 19;
+      const scoreA = a.repeticiones ?? a.vueltoAVer ?? ((a.id ?? 0) * 7) % 19;
+      return scoreB - scoreA;
     })
-    .slice(0, 6)
+    .slice(0, 6);
 
-  let motivoPerfil = ''
+  let motivoPerfil = "";
   try {
-    const perfil = JSON.parse(localStorage.getItem('reinicio_perfil') || 'null')
-    motivoPerfil = perfil?.motivo || ''
+    const perfil = JSON.parse(
+      localStorage.getItem("reinicio_perfil") || "null",
+    );
+    motivoPerfil = perfil?.motivo || "";
   } catch {
-    motivoPerfil = ''
+    motivoPerfil = "";
   }
 
   const pistaContexto =
     motivoPerfil ||
-    (pastilla === 'roja'
-      ? 'cambio vida propósito decisión'
-      : pastilla === 'azul'
-        ? 'recuperar calma sanar paz'
-        : '')
+    (pastilla === "roja"
+      ? "cambio vida propósito decisión"
+      : pastilla === "azul"
+        ? "recuperar calma sanar paz"
+        : "");
 
   const palabrasClave = normalizar(pistaContexto)
     .split(/\s+/)
-    .filter((p) => p.length > 3)
+    .filter((p) => p.length > 3);
 
   const coincidencias =
     palabrasClave.length > 0
       ? todoContenido.filter((item) =>
           palabrasClave.some((p) =>
             normalizar(
-              `${item.titulo ?? ''} ${item.descripcion ?? ''} ${item.categoria ?? ''}`
-            ).includes(p)
-          )
+              `${item.titulo ?? ""} ${item.descripcion ?? ""} ${item.categoria ?? ""}`,
+            ).includes(p),
+          ),
         )
-      : []
+      : [];
 
   const recomendadosPerfil = (
     coincidencias.length >= 3
       ? coincidencias
-      : [...coincidencias, ...todoContenido.filter((x) => !coincidencias.includes(x))]
-  ).slice(0, 6)
+      : [
+          ...coincidencias,
+          ...todoContenido.filter((x) => !coincidencias.includes(x)),
+        ]
+  ).slice(0, 6);
 
   if (!todoContenido.length) {
     return (
@@ -103,65 +98,87 @@ export default function Nuevo({
         <h2>No hay contenido nuevo por ahora</h2>
         <p>Los elementos recién publicados aparecen aquí.</p>
       </section>
-    )
+    );
   }
 
   const etiquetaPerfil = motivoPerfil
     ? ` (${motivoPerfil})`
-    : pastilla === 'roja'
-      ? ' (Pastilla roja · Cambio)'
-      : pastilla === 'azul'
-        ? ' (Pastilla azul · Recuperación)'
-        : ''
+    : pastilla === "roja"
+      ? " (Pastilla roja · Cambio)"
+      : pastilla === "azul"
+        ? " (Pastilla azul · Recuperación)"
+        : "";
 
   return (
     <section aria-label="Nuevo contenido">
-      <div className="encabezado-seccion" style={{ marginBottom: '1.5rem' }}>
-        <h2 style={{ fontSize: '1.5rem', fontWeight: 'bold' }}>
+      <div className="encabezado-seccion" style={{ marginBottom: "1.5rem" }}>
+        <h2 style={{ fontSize: "1.5rem", fontWeight: "bold" }}>
           Lo más nuevo ({nuevos.length})
         </h2>
       </div>
 
       {nuevos.length > 0 ? (
-        <div className="resultados" style={{ marginBottom: '2.25rem' }}>
-          {nuevos.map((item) => renderTarjeta(item, planUsuario, onAbrirVideo, 'nuevo'))}
+        <div className="resultados" style={{ marginBottom: "2.25rem" }}>
+          {nuevos.map((item) =>
+            renderTarjeta(item, planUsuario, onAbrirVideo, "nuevo"),
+          )}
         </div>
       ) : (
-        <p style={{ opacity: 0.75, marginBottom: '2rem' }}>
+        <p style={{ opacity: 0.75, marginBottom: "2rem" }}>
           Los elementos recién publicados aparecen aquí.
         </p>
       )}
 
-      <div style={{ marginBottom: '2.25rem' }}>
-        <h3 style={{ fontSize: '1.2rem', fontWeight: 700, marginBottom: '0.85rem' }}>
+      <div style={{ marginBottom: "2.25rem" }}>
+        <h3
+          style={{
+            fontSize: "1.2rem",
+            fontWeight: 700,
+            marginBottom: "0.85rem",
+          }}
+        >
           Lo más visto
         </h3>
         <div className="resultados">
-          {masVistos.map((item) => renderTarjeta(item, planUsuario, onAbrirVideo, 'visto'))}
+          {masVistos.map((item) =>
+            renderTarjeta(item, planUsuario, onAbrirVideo, "visto"),
+          )}
         </div>
       </div>
 
-      <div style={{ marginBottom: '2.25rem' }}>
-        <h3 style={{ fontSize: '1.2rem', fontWeight: 700, marginBottom: '0.85rem' }}>
+      <div style={{ marginBottom: "2.25rem" }}>
+        <h3
+          style={{
+            fontSize: "1.2rem",
+            fontWeight: 700,
+            marginBottom: "0.85rem",
+          }}
+        >
           Lo más vuelto a ver
         </h3>
         <div className="resultados">
           {masVueltosAVer.map((item) =>
-            renderTarjeta(item, planUsuario, onAbrirVideo, 'repetido')
+            renderTarjeta(item, planUsuario, onAbrirVideo, "repetido"),
           )}
         </div>
       </div>
 
       <div>
-        <h3 style={{ fontSize: '1.2rem', fontWeight: 700, marginBottom: '0.85rem' }}>
+        <h3
+          style={{
+            fontSize: "1.2rem",
+            fontWeight: 700,
+            marginBottom: "0.85rem",
+          }}
+        >
           Recomendado en base a tu perfil{etiquetaPerfil}
         </h3>
         <div className="resultados">
           {recomendadosPerfil.map((item) =>
-            renderTarjeta(item, planUsuario, onAbrirVideo, 'perfil')
+            renderTarjeta(item, planUsuario, onAbrirVideo, "perfil"),
           )}
         </div>
       </div>
     </section>
-  )
+  );
 }

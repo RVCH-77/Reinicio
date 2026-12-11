@@ -6,27 +6,111 @@
 //   window.location.href = url
 // Los datos de tarjeta NUNCA pasan por tu servidor: los captura Stripe.
 
-const esperar = (ms) => new Promise((r) => setTimeout(r, ms))
+const BASE_API = (import.meta.env?.VITE_API_URL || "/api").replace(/\/+$/, "");
 
-export const TARJETA_PRUEBA = '4242 4242 4242 4242'
-export const TARJETA_RECHAZADA = '4000 0000 0000 0002'
+export const TARJETA_PRUEBA = "4242 4242 4242 4242";
+export const TARJETA_RECHAZADA = "4000 0000 0000 0002";
 
-export async function crearSuscripcion({ planId, periodo, tarjeta }) {
-  await esperar(1400)
+export async function verificarCuentaExistente({ correo, whatsapp = "" }) {
+  const correoLimpio = String(correo || "")
+    .trim()
+    .toLowerCase();
+  const whatsappLimpio = String(whatsapp || "").replace(/\D/g, "");
 
-  const numero = tarjeta.numero.replace(/\s/g, '')
-  if (numero === TARJETA_RECHAZADA.replace(/\s/g, '')) {
-    throw new Error('La tarjeta fue rechazada. Prueba con ' + TARJETA_PRUEBA + '.')
+  if (!correoLimpio && !whatsappLimpio) {
+    return { existe: false };
   }
 
-  return {
-    id: 'sub_' + Math.random().toString(36).slice(2, 10),
-    planId,
-    periodo,
-    correo: tarjeta.correo || '',
-    nombre: tarjeta.nombre || '',
-    ultimos4: numero.slice(-4),
-    estado: 'active',
-    creada: new Date().toISOString(),
+  let res;
+  try {
+    res = await fetch(`${BASE_API}/suscripciones/verificar-cuenta`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        correo: correoLimpio,
+        whatsapp: whatsappLimpio,
+      }),
+    });
+  } catch {
+    throw new Error("No hay conexión con el servidor.");
   }
+
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(
+      data?.error || "No se pudo verificar si la cuenta ya existe.",
+    );
+  }
+
+  return data;
+}
+
+export async function crearSuscripcion({
+  planId,
+  periodo,
+  moduloId = "",
+  modulosIds = [],
+  datosUsuario,
+  tarjeta,
+}) {
+  const numero = (tarjeta?.numero || "").replace(/\s/g, "");
+  if (numero === TARJETA_RECHAZADA.replace(/\s/g, "")) {
+    throw new Error(
+      "La tarjeta fue rechazada. Prueba con " + TARJETA_PRUEBA + ".",
+    );
+  }
+
+  let res;
+  try {
+    res = await fetch(`${BASE_API}/suscripciones`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        planId,
+        periodo,
+        moduloId,
+        modulosIds,
+        datosUsuario,
+        tarjeta: {
+          correo: tarjeta?.correo || datosUsuario?.correo,
+          nombre: tarjeta?.nombre,
+          ultimos4: numero.slice(-4),
+        },
+      }),
+    });
+  } catch {
+    throw new Error("No hay conexión con el servidor.");
+  }
+
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data?.error || "No se pudo registrar la suscripción.");
+  }
+
+  return data;
+}
+
+export async function iniciarSesionSuscriptor(correo, password) {
+  let res;
+  try {
+    res = await fetch(`${BASE_API}/suscripciones/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        correo: String(correo || "")
+          .trim()
+          .toLowerCase(),
+        password: String(password || ""),
+      }),
+    });
+  } catch {
+    throw new Error("No hay conexión con el servidor.");
+  }
+
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data?.error || "Correo o contraseña incorrectos.");
+  }
+
+  return data;
 }

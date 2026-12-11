@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState } from "react";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -11,99 +11,99 @@ import {
   ShieldCheck,
   Sparkles,
   Zap,
-} from 'lucide-react'
+} from "lucide-react";
 
 const categories = [
   {
-    name: 'MENTE',
-    detail: 'Pensamiento, enfoque y crecimiento',
+    name: "MENTE",
+    detail: "Pensamiento, enfoque y crecimiento",
     image:
-      'https://images.unsplash.com/photo-1499209974431-9dddcece7f88?auto=format&fit=crop&w=900&q=85',
+      "https://images.unsplash.com/photo-1499209974431-9dddcece7f88?auto=format&fit=crop&w=900&q=85",
   },
   {
-    name: 'CUERPO',
-    detail: 'Bienestar, energía y disciplina',
+    name: "CUERPO",
+    detail: "Bienestar, energía y disciplina",
     image:
-      'https://images.unsplash.com/photo-1517836357463-d25dfeac3438?auto=format&fit=crop&w=900&q=85',
+      "https://images.unsplash.com/photo-1517836357463-d25dfeac3438?auto=format&fit=crop&w=900&q=85",
   },
   {
-    name: 'FINANZAS',
-    detail: 'Educación y decisiones inteligentes',
+    name: "FINANZAS",
+    detail: "Educación y decisiones inteligentes",
     image:
-      'https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=900&q=85',
+      "https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=900&q=85",
   },
   {
-    name: 'JURÍDICO',
-    detail: 'Conoce tus derechos y obligaciones',
+    name: "JURÍDICO",
+    detail: "Conoce tus derechos y obligaciones",
     image:
-      'https://images.unsplash.com/photo-1589829545856-d10d557cf95f?auto=format&fit=crop&w=900&q=85',
+      "https://images.unsplash.com/photo-1589829545856-d10d557cf95f?auto=format&fit=crop&w=900&q=85",
   },
   {
-    name: 'PROYECTO DE VIDA',
-    detail: 'Propósito, dirección y objetivos',
+    name: "PROYECTO DE VIDA",
+    detail: "Propósito, dirección y objetivos",
     image:
-      'https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?auto=format&fit=crop&w=900&q=85',
+      "https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?auto=format&fit=crop&w=900&q=85",
   },
   {
-    name: 'YO',
-    detail: 'Autoconocimiento y evolución',
+    name: "YO",
+    detail: "Autoconocimiento y evolución",
     image:
-      'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=900&q=85',
+      "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=900&q=85",
   },
-]
+];
 
 const featured = [
   {
-    tag: 'DESARROLLO PERSONAL',
-    title: 'Diseña la vida que quieres construir',
+    tag: "DESARROLLO PERSONAL",
+    title: "Diseña la vida que quieres construir",
     description:
-      'Ideas y herramientas para convertir tus intenciones en decisiones y acciones concretas.',
+      "Ideas y herramientas para convertir tus intenciones en decisiones y acciones concretas.",
     image:
-      'https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=1600&q=90',
-    length: '38 min',
+      "https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=1600&q=90",
+    length: "38 min",
   },
   {
-    tag: 'MENTALIDAD',
-    title: 'El poder de cambiar tu perspectiva',
+    tag: "MENTALIDAD",
+    title: "El poder de cambiar tu perspectiva",
     description:
-      'Cuestiona tus patrones y abre espacio para nuevas posibilidades.',
+      "Cuestiona tus patrones y abre espacio para nuevas posibilidades.",
     image:
-      'https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=1600&q=90',
-    length: '24 min',
+      "https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=1600&q=90",
+    length: "24 min",
   },
   {
-    tag: 'FINANZAS',
-    title: 'Toma el control de tus decisiones',
+    tag: "FINANZAS",
+    title: "Toma el control de tus decisiones",
     description:
-      'Una mirada práctica a los hábitos que fortalecen tu relación con el dinero.',
+      "Una mirada práctica a los hábitos que fortalecen tu relación con el dinero.",
     image:
-      'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=1600&q=90',
-    length: '31 min',
+      "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=1600&q=90",
+    length: "31 min",
   },
-]
+];
 
 const faqs = [
   {
-    question: '¿Qué incluye mi suscripción?',
+    question: "¿Qué incluye mi suscripción?",
     answer:
-      'Acceso a las secciones y contenidos de Reinicio según el plan mensual que elijas mientras tu suscripción esté activa.',
+      "Acceso a la biblioteca de contenidos exclusivos de Reinicio mientras tu suscripción esté activa.",
   },
   {
-    question: '¿Puedo cancelar mi plan?',
+    question: "¿Puedo cancelar mi plan?",
     answer:
-      'Las condiciones de cancelación se mostrarán durante el proceso de contratación.',
+      "Las condiciones de cancelación se mostrarán durante el proceso de contratación.",
   },
   {
-    question: '¿Puedo acceder desde mi celular?',
+    question: "¿Puedo acceder desde mi celular?",
     answer:
-      'Sí. Esta página está diseñada para adaptarse a computadoras, tabletas y teléfonos móviles.',
+      "Sí. Esta página está diseñada para adaptarse a computadoras, tabletas y teléfonos móviles.",
   },
   {
-    question: '¿Cuál es la diferencia entre los planes mensuales?',
+    question: "¿Cuál es la diferencia entre los planes?",
     answer:
-      'Puedes elegir 1 sección unitaria por $50 MXN/mes, 3 secciones por $100 MXN/mes o el acceso a las 6 secciones por $200 MXN/mes.',
+      "El plan mensual ofrece acceso por un mes. El plan anual ofrece acceso por doce meses y un ahorro frente a pagar doce mensualidades.",
   },
-]
+];
 
 const styles = `
 .comercial-page {
@@ -192,23 +192,23 @@ const styles = `
 .comercial-page .com-benefit-icon { width:44px; height:44px; display:grid; place-items:center; margin-bottom:22px; color:var(--com-green); background:rgba(43,234,95,.1); }
 .comercial-page .com-benefit h3 { margin:0 0 10px; font-size:18px; }
 .comercial-page .com-benefit p { max-width:290px; margin:0; color:#a7aea8; font-size:12px; line-height:1.8; }
-.comercial-page .com-pricing-grid { max-width:1080px; margin:44px auto 0; display:grid; grid-template-columns:repeat(3,1fr); gap:16px; }
-.comercial-page .com-price-card { position:relative; padding:32px 28px; border:1px solid rgba(255,255,255,.13); background:#111512; display:flex; flex-direction:column; }
+.comercial-page .com-pricing-grid { max-width:820px; margin:44px auto 0; display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+.comercial-page .com-price-card { position:relative; padding:34px; border:1px solid rgba(255,255,255,.13); background:#111512; }
 .comercial-page .com-price-card.featured { border-color:rgba(43,234,95,.7); background:linear-gradient(150deg,rgba(43,234,95,.09),#111512 48%); }
 .comercial-page .com-popular { position:absolute; top:0; right:0; padding:8px 12px; background:var(--com-green); color:#071009; font-size:8px; font-weight:900; letter-spacing:.1em; }
 .comercial-page .com-plan-label { color:var(--com-green); font-size:9px; font-weight:800; letter-spacing:.15em; }
-.comercial-page .com-price-card h3 { margin:12px 0 6px; font-size:23px; }
-.comercial-page .com-plan-description { color:#9da59e; font-size:11px; line-height:1.5; }
-.comercial-page .com-price { display:flex; align-items:baseline; gap:9px; margin-top:14px; }
-.comercial-page .com-price strong { font-size:40px; letter-spacing:-.06em; }
+.comercial-page .com-price-card h3 { margin:12px 0 6px; font-size:25px; }
+.comercial-page .com-plan-description { color:#9da59e; font-size:11px; }
+.comercial-page .com-price { display:flex; align-items:baseline; gap:9px; }
+.comercial-page .com-price strong { font-size:42px; letter-spacing:-.06em; }
 .comercial-page .com-price span { color:#aab1ab; font-size:11px; }
 .comercial-page .com-saving { display:block; margin-top:8px; color:var(--com-green); font-size:10px; }
-.comercial-page .com-price-divider { height:1px; margin:22px 0; background:rgba(255,255,255,.12); }
-.comercial-page .com-price-card ul { display:grid; gap:13px; list-style:none; padding:0; margin:0 0 28px; flex:1; }
+.comercial-page .com-price-divider { height:1px; margin:24px 0; background:rgba(255,255,255,.12); }
+.comercial-page .com-price-card ul { display:grid; gap:13px; list-style:none; padding:0; margin:0 0 28px; }
 .comercial-page .com-price-card li { display:flex; align-items:center; gap:9px; color:#d2d7d3; font-size:11px; }
-.comercial-page .com-price-card li svg { width:15px; flex:none; color:var(--com-green); }
+.comercial-page .com-price-card li svg { width:15px; color:var(--com-green); }
 .comercial-page .com-price-card .com-btn { width:100%; }
-.comercial-page .com-disclaimer { max-width:1080px; margin:17px auto 0; color:#737d75; font-size:10px; line-height:1.6; }
+.comercial-page .com-disclaimer { max-width:820px; margin:17px auto 0; color:#737d75; font-size:10px; line-height:1.6; }
 .comercial-page .com-faq { display:grid; grid-template-columns:.8fr 1.2fr; gap:70px; }
 .comercial-page .com-faq-list { border-top:1px solid rgba(255,255,255,.12); }
 .comercial-page .com-faq-item { border-bottom:1px solid rgba(255,255,255,.12); }
@@ -223,9 +223,6 @@ const styles = `
 .comercial-page .com-footer-links a, .comercial-page .com-back-top { color:#aab1ab; font-size:10px; }
 .comercial-page .com-footer-links a:hover, .comercial-page .com-back-top:hover { color:var(--com-green); }
 .comercial-page .com-footer-bottom { display:flex; justify-content:space-between; gap:15px; padding-top:17px; border-top:1px solid rgba(255,255,255,.1); color:#6f7871; font-size:8px; letter-spacing:.1em; }
-@media(max-width:960px) {
-  .comercial-page .com-pricing-grid { grid-template-columns:1fr; }
-}
 @media(max-width:800px) {
   .comercial-page .com-wrap { width:calc(100% - 40px); }
   .comercial-page .com-nav { width:calc(100% - 40px); }
@@ -269,15 +266,19 @@ const styles = `
   .comercial-page .com-footer-links { width:100%; }
   .comercial-page .com-footer-bottom { flex-direction:column; }
 }
-`
+`;
 
 function Brand() {
   return (
-    <a className="com-brand" href="#comercial-inicio" aria-label="Reinicio, inicio">
+    <a
+      className="com-brand"
+      href="#comercial-inicio"
+      aria-label="Reinicio, inicio"
+    >
       <span className="com-brand-mark">R</span>
       <span>REINICIO</span>
     </a>
-  )
+  );
 }
 
 function SectionHeading({ eyebrow, title, text, link }) {
@@ -294,21 +295,22 @@ function SectionHeading({ eyebrow, title, text, link }) {
         </a>
       )}
     </div>
-  )
+  );
 }
 
 export default function Comercial({ onIngresar }) {
-  const [activeFeatured, setActiveFeatured] = useState(0)
-  const [openFaq, setOpenFaq] = useState(0)
-  const currentFeatured = featured[activeFeatured]
+  const [activeFeatured, setActiveFeatured] = useState(0);
+  const [openFaq, setOpenFaq] = useState(0);
+  const currentFeatured = featured[activeFeatured];
 
   const goToLogin = () => {
-    if (typeof onIngresar === 'function') {
-      onIngresar()
+    if (typeof onIngresar === "function") {
+      onIngresar();
     } else {
-      window.location.hash = '#login'
+      // Punto de integración: conectar aquí el flujo de inicio de sesión existente.
+      window.location.hash = "#login";
     }
-  }
+  };
 
   return (
     <div className="comercial-page">
@@ -409,7 +411,7 @@ export default function Comercial({ onIngresar }) {
                 <button
                   key={item.title}
                   type="button"
-                  className={index === activeFeatured ? 'active' : ''}
+                  className={index === activeFeatured ? "active" : ""}
                   onClick={() => setActiveFeatured(index)}
                   aria-label={`Mostrar destacado ${index + 1}`}
                   aria-pressed={index === activeFeatured}
@@ -450,10 +452,7 @@ export default function Comercial({ onIngresar }) {
           </p>
         </section>
 
-        <section
-          className="com-section com-benefits"
-          id="comercial-beneficios"
-        >
+        <section className="com-section com-benefits" id="comercial-beneficios">
           <div className="com-wrap">
             <SectionHeading
               eyebrow="UNA EXPERIENCIA DIFERENTE"
@@ -497,99 +496,70 @@ export default function Comercial({ onIngresar }) {
 
         <section className="com-section com-wrap" id="comercial-planes">
           <SectionHeading
-            eyebrow="PRECIOS MENSUAL"
+            eyebrow="ELIGE TU ACCESO"
             title="Tu crecimiento, a tu manera."
-            text="$50 MXN por 1 sección (unitario), $100 MXN por 3 secciones o $200 MXN por las 6 secciones."
+            text="Un solo acceso a la biblioteca exclusiva de Reinicio."
           />
           <div className="com-pricing-grid">
             <article className="com-price-card">
-              <span className="com-plan-label">UNITARIO MENSUAL</span>
-              <h3>1 Sección</h3>
+              <span className="com-plan-label">FLEXIBILIDAD</span>
+              <h3>Mensual</h3>
               <p className="com-plan-description">
-                $50 pesos cada sección (unitario) a tu elección.
+                Para comenzar a explorar y aprender.
               </p>
               <div className="com-price">
-                <strong>$50</strong>
+                <strong>$149</strong>
                 <span>MXN / mes</span>
               </div>
-              <span className="com-saving">
-                Ideal para enfocarte en 1 sección
-              </span>
               <div className="com-price-divider" />
               <ul>
                 <li>
-                  <Check /> Acceso mensual a 1 sección
+                  <Check /> Acceso al contenido exclusivo
                 </li>
                 <li>
-                  <Check /> Contenido exclusivo de esa sección
+                  <Check /> Biblioteca por categorías
                 </li>
                 <li>
                   <Check /> Acceso desde tus dispositivos
                 </li>
               </ul>
-              <button className="com-btn com-btn-ghost" type="button" onClick={goToLogin}>
-                Elegir 1 sección ($50) <ArrowRight size={16} />
-              </button>
-            </article>
-
-            <article className="com-price-card">
-              <span className="com-plan-label">PAQUETE MENSUAL</span>
-              <h3>3 Secciones</h3>
-              <p className="com-plan-description">
-                $100 pesos por 3 secciones a tu elección cada mes.
-              </p>
-              <div className="com-price">
-                <strong>$100</strong>
-                <span>MXN / mes</span>
-              </div>
-              <span className="com-saving">
-                Ahorras $50 MXN vs. 3 secciones unitarias
-              </span>
-              <div className="com-price-divider" />
-              <ul>
-                <li>
-                  <Check /> Acceso mensual a 3 secciones
-                </li>
-                <li>
-                  <Check /> Combina las áreas que prefieras
-                </li>
-                <li>
-                  <Check /> Acceso desde tus dispositivos
-                </li>
-              </ul>
-              <button className="com-btn com-btn-ghost" type="button" onClick={goToLogin}>
-                Elegir 3 secciones ($100) <ArrowRight size={16} />
+              <button
+                className="com-btn com-btn-ghost"
+                type="button"
+                onClick={goToLogin}
+              >
+                Elegir plan mensual <ArrowRight size={16} />
               </button>
             </article>
 
             <article className="com-price-card featured">
-              <span className="com-popular">TODAS LAS 6 SECCIONES</span>
-              <span className="com-plan-label">ACCESO COMPLETO</span>
-              <h3>Todas las 6 Secciones</h3>
+              <span className="com-popular">MEJOR VALOR</span>
+              <span className="com-plan-label">MAYOR AHORRO</span>
+              <h3>Anual</h3>
               <p className="com-plan-description">
-                $200 pesos por todas las 6 secciones disponibles cada mes.
+                Doce meses para avanzar con continuidad.
               </p>
               <div className="com-price">
-                <strong>$200</strong>
-                <span>MXN / mes</span>
+                <strong>$1,490</strong>
+                <span>MXN / año</span>
               </div>
               <span className="com-saving">
-                Ahorras $100 MXN vs. pago unitario
+                Ahorras $298 MXN frente al pago mensual
               </span>
               <div className="com-price-divider" />
               <ul>
                 <li>
-                  <Check /> Acceso mensual a las 6 secciones
+                  <Check /> Todo lo incluido en el plan mensual
                 </li>
                 <li>
-                  <Check /> Biblioteca y materiales incluidos
+                  <Check /> Acceso durante 12 meses
                 </li>
                 <li>
-                  <Check /> Acceso desde tus dispositivos
+                  <Check /> Mejor precio por mes
                 </li>
               </ul>
               <button className="com-btn" type="button" onClick={goToLogin}>
-                Elegir 6 secciones ($200) <ArrowRight size={16} />
+                Elegir plan anual <ArrowRight size={16} />
               </button>
             </article>
           </div>
@@ -607,19 +577,19 @@ export default function Comercial({ onIngresar }) {
               <br />
               <em>Empecemos por aquí.</em>
             </h2>
-            <p>Encuentra respuestas sobre el acceso y la experiencia Reinicio.</p>
+            <p>
+              Encuentra respuestas sobre el acceso y la experiencia Reinicio.
+            </p>
           </div>
           <div className="com-faq-list">
             {faqs.map((faq, index) => (
               <article
-                className={`com-faq-item ${openFaq === index ? 'open' : ''}`}
+                className={`com-faq-item ${openFaq === index ? "open" : ""}`}
                 key={faq.question}
               >
                 <button
                   type="button"
-                  onClick={() =>
-                    setOpenFaq(openFaq === index ? -1 : index)
-                  }
+                  onClick={() => setOpenFaq(openFaq === index ? -1 : index)}
                   aria-expanded={openFaq === index}
                 >
                   {faq.question}
@@ -662,5 +632,5 @@ export default function Comercial({ onIngresar }) {
         </div>
       </footer>
     </div>
-  )
+  );
 }

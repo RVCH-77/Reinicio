@@ -1,11 +1,20 @@
-import { useState } from 'react'
-import { Power, Search, Instagram, Youtube, Facebook, Share2, HelpCircle } from 'lucide-react'
-import MenuUsuario from './MenuUsuario'
-import MenuDescargas from './MenuDescargas'
-import { CATEGORIAS } from '../data/cursos'
+import { useState } from "react";
+import {
+  Power,
+  Search,
+  Instagram,
+  Youtube,
+  Facebook,
+  Share2,
+  HelpCircle,
+} from "lucide-react";
+import MenuUsuario from "./MenuUsuario";
+import MenuDescargas from "./MenuDescargas";
+import SelectorEstado from "./SelectorEstado";
+import { CATEGORIAS } from "../data/cursos";
 
-const normalizar = (t = '') =>
-  t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim()
+const normalizar = (t = "") =>
+  t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
 
 export default function Header({
   busqueda,
@@ -18,34 +27,36 @@ export default function Header({
   onIrPlanes,
   onCancelar,
   onCerrarSesion,
+  estado,
+  onEstado,
 }) {
-  const [enfocado, setEnfocado] = useState(false)
-  const q = normalizar(busqueda)
+  const [enfocado, setEnfocado] = useState(false);
+  const q = normalizar(busqueda);
 
   const catalogosFiltrados = q
     ? CATEGORIAS.filter(
         (c) =>
           normalizar(c.nombre).includes(q) ||
-          normalizar(String(c.id)).includes(q)
+          normalizar(String(c.id)).includes(q),
       )
-    : CATEGORIAS
+    : CATEGORIAS;
 
   const seleccionarCatalogo = (catId) => {
-    setEnfocado(false)
-    onBuscar('')
-    onElegirCategoria?.(catId)
-  }
+    setEnfocado(false);
+    onBuscar("");
+    onElegirCategoria?.(catId);
+  };
 
   return (
     <header className="header">
-      {/* Izquierda: Logo + Desconectar + Ayuda / FAQs */}
+      {/* Izquierda: Logo + Ayuda / FAQs */}
       <div className="header__izquierda">
-        <button className="header__logo" onClick={onInicio} aria-label="Ir a inicio">
+        <button
+          className="header__logo"
+          onClick={onInicio}
+          aria-label="Ir a inicio"
+        >
           <Power size={48} strokeWidth={2.6} />
-        </button>
-
-        <button type="button" className="header__enlace" onClick={onCerrarSesion}>
-          Desconectar
         </button>
 
         <button type="button" className="header__enlace" onClick={onAyuda}>
@@ -57,16 +68,36 @@ export default function Header({
       <div className="header__centro">
         <div className="siguenos">
           <span>Síguenos</span>
-          <a href="https://www.instagram.com" target="_blank" rel="noreferrer" aria-label="Instagram">
+          <a
+            href="https://www.instagram.com"
+            target="_blank"
+            rel="noreferrer"
+            aria-label="Instagram"
+          >
             <Instagram size={16} />
           </a>
-          <a href="https://www.tiktok.com" target="_blank" rel="noreferrer" aria-label="TikTok">
+          <a
+            href="https://www.tiktok.com"
+            target="_blank"
+            rel="noreferrer"
+            aria-label="TikTok"
+          >
             <Share2 size={16} />
           </a>
-          <a href="https://www.youtube.com" target="_blank" rel="noreferrer" aria-label="YouTube">
+          <a
+            href="https://www.youtube.com"
+            target="_blank"
+            rel="noreferrer"
+            aria-label="YouTube"
+          >
             <Youtube size={16} />
           </a>
-          <a href="https://www.facebook.com" target="_blank" rel="noreferrer" aria-label="Facebook">
+          <a
+            href="https://www.facebook.com"
+            target="_blank"
+            rel="noreferrer"
+            aria-label="Facebook"
+          >
             <Facebook size={16} />
           </a>
         </div>
@@ -74,7 +105,9 @@ export default function Header({
 
       {/* Derecha: ? + Buscador + Descargas + Usuario */}
       <div className="header__acciones">
-        <button className="btn-ayuda" onClick={onAyuda} aria-label="Ayuda">?</button>
+        <button className="btn-ayuda" onClick={onAyuda} aria-label="Ayuda">
+          ?
+        </button>
 
         <div className="buscador-contenedor">
           <label className="buscador">
@@ -86,17 +119,17 @@ export default function Header({
               onFocus={() => setEnfocado(true)}
               onBlur={() => setTimeout(() => setEnfocado(false), 180)}
               onChange={(e) => {
-                onBuscar(e.target.value)
-                setEnfocado(true)
+                onBuscar(e.target.value);
+                setEnfocado(true);
               }}
               onKeyDown={(e) => {
-                if (e.key === 'Escape') {
-                  onBuscar('')
-                  setEnfocado(false)
+                if (e.key === "Escape") {
+                  onBuscar("");
+                  setEnfocado(false);
                 }
-                if (e.key === 'Enter' && q && catalogosFiltrados.length === 1) {
-                  e.preventDefault()
-                  seleccionarCatalogo(catalogosFiltrados[0].id)
+                if (e.key === "Enter" && q && catalogosFiltrados.length === 1) {
+                  e.preventDefault();
+                  seleccionarCatalogo(catalogosFiltrados[0].id);
                 }
               }}
               aria-label="Buscar catálogos y cursos"
@@ -112,8 +145,8 @@ export default function Header({
                   type="button"
                   className="desplegable__item"
                   onMouseDown={(e) => {
-                    e.preventDefault()
-                    seleccionarCatalogo(c.id)
+                    e.preventDefault();
+                    seleccionarCatalogo(c.id);
                   }}
                 >
                   {c.nombre}
@@ -123,7 +156,13 @@ export default function Header({
           )}
         </div>
 
-        <MenuDescargas planUsuario={planUsuario} onIrPlanes={onIrPlanes} />
+        <SelectorEstado estado={estado} onCambiar={onEstado} />
+
+        <MenuDescargas
+          planUsuario={planUsuario}
+          estado={estado}
+          onIrPlanes={onIrPlanes}
+        />
 
         <MenuUsuario
           suscripcion={suscripcion}
@@ -133,5 +172,5 @@ export default function Header({
         />
       </div>
     </header>
-  )
+  );
 }

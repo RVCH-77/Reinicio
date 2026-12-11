@@ -1,60 +1,106 @@
-import { useCallback, useEffect, useState } from 'react'
-import { LifeBuoy, Power, WifiOff } from 'lucide-react'
-import Header from './components/Header'
-import NavBar from './components/NavBar'
-import CheckoutModal from './components/CheckoutModal'
-import VideoModal from './components/VideoModal'
-import TextoPlanoModal from './components/TextoPlanoModal'
-import AyudaModal from './components/AyudaModal'
-import Modal from './components/Modal'
-import Toast from './components/Toast'
-import Inicio from './pages/Inicio'
-import Suscripciones from './pages/Suscripciones'
-import Nuevo from './pages/Nuevo'
-import BancoAyuda from './pages/BancoAyuda'
-import Categorias from './pages/Categorias'
-import Resultados from './pages/Resultados'
-import { VIDEOS, TEXTO_PLANO, PLANES, cargarCatalogo } from './data/cursos'
-import { puedeVer, buscarPlan, nivelDe } from './utils/acceso'
+import { useCallback, useEffect, useState } from "react";
+import { LifeBuoy, Power, WifiOff } from "lucide-react";
+import Header from "./components/Header";
+import NavBar from "./components/NavBar";
+import MenuVentas from "./components/MenuVentas";
+import LoginModal from "./components/LoginModal";
+import VideoBienvenida from "./components/VideoBienvenida";
+import CheckoutModal from "./components/CheckoutModal";
+import VideoModal from "./components/VideoModal";
+import TextoPlanoModal from "./components/TextoPlanoModal";
+import AyudaModal from "./components/AyudaModal";
+import Modal from "./components/Modal";
+import Toast from "./components/Toast";
+import Inicio from "./pages/Inicio";
+import Ventas from "./pages/Ventas";
+import Suscripciones from "./pages/Suscripciones";
+import Nuevo from "./pages/Nuevo";
+import BancoAyuda from "./pages/BancoAyuda";
+import Categorias from "./pages/Categorias";
+import Resultados from "./pages/Resultados";
+import {
+  VIDEOS,
+  TEXTO_PLANO,
+  PLANES,
+  CATEGORIAS,
+  cargarCatalogo,
+} from "./data/cursos";
+import {
+  puedeVer,
+  buscarPlan,
+  nivelDe,
+  moduloDesbloqueado,
+  limiteModulos,
+} from "./utils/acceso";
+import { leerEstado, guardarEstado } from "./data/estados";
+
+const CLAVE_SESION_SUSCRIPTOR = "reinicio_suscriptor_sesion";
+
+const leerSesionGuardada = () => {
+  try {
+    const raw = localStorage.getItem(CLAVE_SESION_SUSCRIPTOR);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+};
+
+const guardarSesionEnStorage = (datos) => {
+  try {
+    if (datos) {
+      localStorage.setItem(CLAVE_SESION_SUSCRIPTOR, JSON.stringify(datos));
+    } else {
+      localStorage.removeItem(CLAVE_SESION_SUSCRIPTOR);
+    }
+  } catch {
+    // sin almacenamiento disponible: se ignora
+  }
+};
+
+const resolverPlanDeUsuario = (usuario) => {
+  if (!usuario) return null;
+  const clave = String(
+    usuario.plan_clave || usuario.planClave || "",
+  ).toLowerCase();
+  if (clave) {
+    const porClave = PLANES.find(
+      (p) =>
+        String(p.id).toLowerCase() === clave ||
+        String(p.clave || "").toLowerCase() === clave,
+    );
+    if (porClave) return porClave;
+  }
+  const nivel = Number(usuario.plan_id ?? usuario.planId);
+  if (nivel >= 1 && nivel <= PLANES.length) {
+    return PLANES[nivel - 1] ?? null;
+  }
+  return PLANES[0] ?? null;
+};
 
 export default function App() {
-  const [estado, setEstado] = useState('cargando')
-  const [catalogo, setCatalogo] = useState({ videos: VIDEOS, textoPlano: TEXTO_PLANO })
+  const [estado, setEstado] = useState("cargando");
 
   const cargar = useCallback(() => {
-    setEstado('cargando')
+    setEstado("cargando");
     cargarCatalogo()
-      .then((datos) => {
-        if (datos && typeof datos === 'object') {
-          setCatalogo({
-            videos: Array.isArray(datos.videos) && datos.videos.length ? datos.videos : VIDEOS,
-            textoPlano:
-              Array.isArray(datos.textoPlano) && datos.textoPlano.length
-                ? datos.textoPlano
-                : TEXTO_PLANO,
-          })
-        } else {
-          setCatalogo({ videos: VIDEOS, textoPlano: TEXTO_PLANO })
-        }
-        setEstado('listo')
-      })
-      .catch(() => setEstado('error'))
-  }, [])
+      .then(() => setEstado("listo"))
+      .catch(() => setEstado("error"));
+  }, []);
 
   useEffect(() => {
-    cargar()
-  }, [cargar])
+    cargar();
+  }, [cargar]);
 
-  if (estado === 'cargando') {
+  if (estado === "cargando") {
     return (
       <div className="pantalla-carga">
         <Power size={44} strokeWidth={2.4} className="pantalla-carga__logo" />
         <p>Cargando contenido</p>
       </div>
-    )
+    );
   }
 
-  if (estado === 'error') {
+  if (estado === "error") {
     return (
       <div className="pantalla-carga">
         <WifiOff size={40} strokeWidth={1.6} />
@@ -63,144 +109,288 @@ export default function App() {
           Reintentar
         </button>
       </div>
-    )
+    );
   }
 
-  return <Reinicio catalogo={catalogo} />
+  return <Reinicio />;
 }
 
-function Reinicio({ catalogo }) {
-  const videosLista = catalogo?.videos?.length ? catalogo.videos : VIDEOS
-  const textoPlanoLista = catalogo?.textoPlano?.length ? catalogo.textoPlano : TEXTO_PLANO
-  const todoContenido = [...videosLista, ...textoPlanoLista]
+function Reinicio() {
+  const sesionInicial = leerSesionGuardada();
 
   const [pagina, setPagina] = useState(() => {
-    const params = new URLSearchParams(window.location.search)
-    return params.get('vista') === 'suscripciones' ? 'suscripciones' : 'inicio'
-  })
-  const [busqueda, setBusqueda] = useState('')
-  const [categoria, setCategoria] = useState(null)
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("vista") === "suscripciones") return "suscripciones";
+    return sesionInicial?.suscripcion ? "categorias" : "inicio";
+  });
+  const [busqueda, setBusqueda] = useState("");
+  const [categoria, setCategoria] = useState(() => {
+    if (!sesionInicial?.suscripcion) return null;
+    const modulos = sesionInicial?.modulosComprados || [];
+    return modulos.includes("finanzas")
+      ? "finanzas"
+      : modulos[0] || CATEGORIAS[0]?.id || "finanzas";
+  });
 
   // --- Pastilla (Roja / Azul): se elige después de pagar, solo sirve de estadística ---
-  const [pastilla, setPastilla] = useState(() => localStorage.getItem('reinicio_pastilla') || '')
+  const [pastilla, setPastilla] = useState(
+    () => localStorage.getItem("reinicio_pastilla") || "",
+  );
 
-  // --- Suscripcion y upsell ---
-  const [suscripcion, setSuscripcion] = useState(null)
-  const [periodo, setPeriodo] = useState('mensual')
-  const [planEnCheckout, setPlanEnCheckout] = useState(null)
-  const [upsellAbierto, setUpsellAbierto] = useState(false)
-  const [upsellPendiente, setUpsellPendiente] = useState(false)
+  // --- Estado de la República (se elige en el header) ---
+  const [estadoRep, setEstadoRep] = useState(leerEstado);
+  const cambiarEstado = (e) => {
+    setEstadoRep(e);
+    guardarEstado(e);
+  };
+
+  // --- Video de bienvenida (después de la pastilla, antes de llevarte al curso) ---
+  const [bienvenidaAbierta, setBienvenidaAbierta] = useState(false);
+
+  // --- Modal de iniciar sesión ---
+  const [loginAbierto, setLoginAbierto] = useState(false);
+
+  // --- Suscripcion, módulos comprados y upsell ---
+  const [suscripcion, setSuscripcion] = useState(
+    () => sesionInicial?.suscripcion ?? null,
+  );
+  const [modulosComprados, setModulosComprados] = useState(
+    () => sesionInicial?.modulosComprados ?? [],
+  );
+  const [periodo, setPeriodo] = useState(
+    () => sesionInicial?.periodo ?? "mensual",
+  );
+  const [planEnCheckout, setPlanEnCheckout] = useState(null);
+  const [upsellAbierto, setUpsellAbierto] = useState(false);
+  const [upsellPendiente, setUpsellPendiente] = useState(false);
   // Categoría del contenido que intentabas abrir antes de ir a pagar (para llevarte ahí después)
-  const [categoriaPendiente, setCategoriaPendiente] = useState(null)
+  const [categoriaPendiente, setCategoriaPendiente] = useState(null);
 
   // --- Ventanas y avisos ---
-  const [itemAbierto, setItemAbierto] = useState(null)
+  const [itemAbierto, setItemAbierto] = useState(null);
 
   const [ultimoItem, setUltimoItem] = useState(
-    () => [...todoContenido].sort((a, b) => nivelDe(a.planRequerido) - nivelDe(b.planRequerido))[0] ?? null
-  )
-  const [ayudaAbierta, setAyudaAbierta] = useState(false)
-  const [toast, setToast] = useState('')
+    () =>
+      [...VIDEOS, ...TEXTO_PLANO].sort(
+        (a, b) => nivelDe(a.planRequerido) - nivelDe(b.planRequerido),
+      )[0] ?? null,
+  );
+  const [ayudaAbierta, setAyudaAbierta] = useState(false);
+  const [toast, setToast] = useState("");
 
-  const planUsuario = suscripcion?.planId ?? null
+  const planUsuario = suscripcion?.planId ?? null;
 
   useEffect(() => {
-    if (!toast) return
-    const t = setTimeout(() => setToast(''), 3000)
-    return () => clearTimeout(t)
-  }, [toast])
+    if (!toast) return;
+    const t = setTimeout(() => setToast(""), 3000);
+    return () => clearTimeout(t);
+  }, [toast]);
 
-  // Se llama desde el checkout, después de pagar: guarda la pastilla y te lleva al curso.
+  // Se llama desde el checkout, después de pagar: guarda la pastilla y abre el video de bienvenida.
   const elegirPastilla = (tipo) => {
-    setPastilla(tipo)
+    setPastilla(tipo);
     try {
-      localStorage.setItem('reinicio_pastilla', tipo)
+      localStorage.setItem("reinicio_pastilla", tipo);
     } catch {
       // sin almacenamiento disponible: se ignora
     }
-    setPlanEnCheckout(null)
-    navegar('categorias', categoriaPendiente ?? 'todas')
-    setToast(tipo === 'roja' ? 'Elegiste la píldora roja: cambio profundo' : 'Elegiste la píldora azul: recuperación')
+    setPlanEnCheckout(null);
+    setBienvenidaAbierta(true);
+  };
+
+  // Al terminar el video: te lleva al módulo comprado (solo si está desbloqueado).
+  const terminarBienvenida = () => {
+    setBienvenidaAbierta(false);
+    const plan = suscripcion?.planId ?? null;
+    const pendiente =
+      categoriaPendiente &&
+      moduloDesbloqueado(categoriaPendiente, modulosComprados, plan)
+        ? categoriaPendiente
+        : null;
+    const destino =
+      pendiente ??
+      CATEGORIAS.find((c) => moduloDesbloqueado(c.id, modulosComprados, plan))
+        ?.id ??
+      "todas";
+    navegar("categorias", destino);
+    setToast(
+      pastilla === "roja"
+        ? "Elegiste la píldora roja: cambio profundo"
+        : "Elegiste la píldora azul: recuperación",
+    );
 
     if (upsellPendiente) {
-      setUpsellPendiente(false)
-      setUpsellAbierto(true)
+      setUpsellPendiente(false);
+      setUpsellAbierto(true);
     }
-  }
+  };
+
+  // Click en un módulo o video bloqueado: lleva a elegir un plan con ese módulo ya marcado.
+  const solicitarCompra = (mod) => {
+    setCategoriaPendiente(mod?.id ?? mod?.categoria ?? null);
+    const planBase = PLANES[0];
+    if (planBase) setPlanEnCheckout(planBase);
+    else navegar("suscripciones");
+  };
+
+  const irASeccion = (id) => {
+    if (id === "inicio") window.scrollTo({ top: 0, behavior: "smooth" });
+    else
+      document
+        .getElementById(id)
+        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
 
   const navegar = (destino, cat) => {
-    setBusqueda('')
-    if (destino !== 'suscripciones') setCategoriaPendiente(null)
-    setPagina(destino)
-    if (cat) setCategoria(cat)
-    window.scrollTo({ top: 0, behavior: 'smooth' })
-  }
+    setBusqueda("");
+    if (destino !== "suscripciones") setCategoriaPendiente(null);
+    setPagina(destino);
+    if (cat) setCategoria(cat);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
 
   const abrirItem = (item) => {
-    setItemAbierto(item)
-    if (puedeVer(planUsuario, item.planRequerido)) setUltimoItem(item)
-  }
+    setItemAbierto(item);
+    if (puedeVer(planUsuario, item.planRequerido)) setUltimoItem(item);
+  };
 
   const irAPlanes = () => {
-    setCategoriaPendiente(itemAbierto?.categoria ?? null)
-    setItemAbierto(null)
-    navegar('suscripciones')
-  }
+    setCategoriaPendiente(itemAbierto?.categoria ?? null);
+    setItemAbierto(null);
+    navegar("suscripciones");
+  };
 
-  const irACheckoutDirecto = (planObjetivo) => {
-    setCategoriaPendiente(itemAbierto?.categoria ?? null)
-    setItemAbierto(null)
-    setPlanEnCheckout(planObjetivo)
-  }
+  const cerrarItem = useCallback(() => setItemAbierto(null), []);
+  const cerrarAyuda = useCallback(() => setAyudaAbierta(false), []);
+  const cerrarCheckout = useCallback(() => setPlanEnCheckout(null), []);
+  const cerrarLogin = useCallback(() => setLoginAbierto(false), []);
 
-  const completarCheckoutDirecto = (sub) => {
-    setPlanEnCheckout(null)
-    if (categoriaPendiente) {
-      navegar('categorias', categoriaPendiente)
-    }
-    const planComprado = sub ? buscarPlan(sub.planId) : null
-    const planCompleto = PLANES[PLANES.length - 1]
-    if (planCompleto && planComprado && planComprado.id !== planCompleto.id && planComprado.nivel === 2) {
-      setUpsellPendiente(false)
-      setUpsellAbierto(true)
-    }
-  }
+  const loginExitoso = (datos) => {
+    const u = datos?.usuario || datos || {};
+    const planObj = resolverPlanDeUsuario(u);
+    const planId = planObj?.id ?? "plus";
+    const freq = u.frecuencia === "anual" ? "anual" : "mensual";
 
-  const cerrarItem = useCallback(() => setItemAbierto(null), [])
-  const cerrarAyuda = useCallback(() => setAyudaAbierta(false), [])
-  const cerrarCheckout = useCallback(() => setPlanEnCheckout(null), [])
+    const limite = Math.min(limiteModulos(planObj), CATEGORIAS.length);
+    const modulosHabilitados =
+      limite >= CATEGORIAS.length
+        ? CATEGORIAS.map((c) => c.id)
+        : CATEGORIAS.slice(0, Math.max(1, limite)).map((c) => c.id);
+
+    const subData = {
+      id: u.id,
+      nombre: u.nombre,
+      correo: u.correo,
+      planId,
+      plan: planObj,
+      periodo: freq,
+      estado: u.estado || "activa",
+      token: datos?.token || null,
+    };
+
+    const tieneFinanzas = CATEGORIAS.some((c) => c.id === "finanzas");
+    const categoriaDestino =
+      (tieneFinanzas &&
+      moduloDesbloqueado("finanzas", modulosHabilitados, planId)
+        ? "finanzas"
+        : modulosHabilitados.find((id) =>
+            moduloDesbloqueado(id, modulosHabilitados, planId),
+          )) ||
+      CATEGORIAS[0]?.id ||
+      "todas";
+
+    setSuscripcion(subData);
+    setModulosComprados(modulosHabilitados);
+    setPeriodo(freq);
+    setLoginAbierto(false);
+    setBusqueda("");
+    setCategoriaPendiente(null);
+    setCategoria(categoriaDestino);
+    setPagina("categorias");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    setToast(`Bienvenido de nuevo, ${u.nombre || "suscriptor"}`);
+
+    guardarSesionEnStorage({
+      suscripcion: subData,
+      modulosComprados: modulosHabilitados,
+      periodo: freq,
+    });
+  };
 
   const pagoExitoso = (sub) => {
-    setSuscripcion(sub)
-    const planComprado = buscarPlan(sub.planId)
-    setToast(`Suscripción activa: ${planComprado?.nombre ?? ''}`)
+    setSuscripcion(sub);
 
-    const planCompleto = PLANES[PLANES.length - 1]
-    if (planCompleto && planComprado && planComprado.id !== planCompleto.id && planComprado.nivel === 2) {
-      setUpsellPendiente(true)
+    const comprados = Array.isArray(sub?.modulosComprados)
+      ? sub.modulosComprados
+      : Array.isArray(sub?.modulos)
+        ? sub.modulos
+        : sub?.moduloId
+          ? [sub.moduloId]
+          : categoriaPendiente
+            ? [categoriaPendiente]
+            : [];
+
+    const fusionadosModulos = [...modulosComprados, ...comprados].filter(
+      Boolean,
+    );
+    const unicosModulos = [
+      ...new Set(
+        fusionadosModulos.map((id) => String(id).toLowerCase().trim()),
+      ),
+    ];
+    setModulosComprados(unicosModulos);
+
+    guardarSesionEnStorage({
+      suscripcion: sub,
+      modulosComprados: unicosModulos,
+      periodo,
+    });
+
+    const planComprado = buscarPlan(sub.planId) ?? sub.plan;
+    setToast(`Suscripción activa: ${planComprado?.nombre ?? ""}`);
+
+    const planCompleto = PLANES[PLANES.length - 1];
+    if (
+      planCompleto &&
+      planComprado &&
+      planComprado.id !== planCompleto.id &&
+      planComprado.nivel === 2
+    ) {
+      setUpsellPendiente(true);
     }
-  }
+  };
 
   const cancelarSuscripcion = () => {
-    setSuscripcion(null)
-    setToast('Suscripción cancelada')
-  }
+    setSuscripcion(null);
+    setModulosComprados([]);
+    guardarSesionEnStorage(null);
+    setToast("Suscripción cancelada");
+  };
 
   const cerrarSesion = () => {
-    setSuscripcion(null)
-    navegar('inicio')
-    setToast('Sesión cerrada')
-  }
+    setSuscripcion(null);
+    setModulosComprados([]);
+    guardarSesionEnStorage(null);
+    navegar("inicio");
+    setToast("Sesión cerrada");
+  };
 
-  const esTextoPlanoAbierto = itemAbierto ? ('imagenUrl' in itemAbierto || 'pdfUrl' in itemAbierto) : false
-  const indiceVideoAbierto = itemAbierto && !esTextoPlanoAbierto
-    ? videosLista.findIndex((v) => v.id === itemAbierto.id)
-    : -1
-  const videoAnterior = indiceVideoAbierto > 0 ? videosLista[indiceVideoAbierto - 1] : null
+  const esTextoPlanoAbierto = itemAbierto
+    ? "imagenUrl" in itemAbierto || "pdfUrl" in itemAbierto
+    : false;
+  const indiceVideoAbierto =
+    itemAbierto && !esTextoPlanoAbierto
+      ? VIDEOS.findIndex((v) => v.id === itemAbierto.id)
+      : -1;
+  const videoAnterior =
+    indiceVideoAbierto > 0 ? VIDEOS[indiceVideoAbierto - 1] : null;
   const videoSiguiente =
-    indiceVideoAbierto >= 0 && indiceVideoAbierto < videosLista.length - 1
-      ? videosLista[indiceVideoAbierto + 1]
-      : null
+    indiceVideoAbierto >= 0 && indiceVideoAbierto < VIDEOS.length - 1
+      ? VIDEOS[indiceVideoAbierto + 1]
+      : null;
+
+  // La página de ventas se ve en Inicio mientras no haya un plan activo.
+  const mostrarVentas = pagina === "inicio" && !planUsuario && !busqueda.trim();
 
   const renderPagina = () => {
     if (busqueda.trim()) {
@@ -209,12 +399,12 @@ function Reinicio({ catalogo }) {
           busqueda={busqueda}
           planUsuario={planUsuario}
           onAbrirVideo={abrirItem}
-          onLimpiar={() => setBusqueda('')}
+          onLimpiar={() => setBusqueda("")}
         />
-      )
+      );
     }
     switch (pagina) {
-      case 'suscripciones':
+      case "suscripciones":
         return (
           <Suscripciones
             planUsuario={planUsuario}
@@ -222,30 +412,44 @@ function Reinicio({ catalogo }) {
             onCambiarPeriodo={setPeriodo}
             onElegirPlan={setPlanEnCheckout}
           />
-        )
-      case 'nuevo':
+        );
+      case "nuevo":
         return (
           <Nuevo
             planUsuario={planUsuario}
             onAbrirVideo={abrirItem}
             pastilla={pastilla}
-            videos={videosLista}
-            textoPlano={textoPlanoLista}
           />
-        )
-      case 'categorias':
+        );
+      case "categorias":
         return (
           <Categorias
             categoria={categoria}
             planUsuario={planUsuario}
+            modulosComprados={modulosComprados}
             onAbrirVideo={abrirItem}
             onCambiarCategoria={setCategoria}
+            onNavegar={navegar}
+            onSolicitarCompra={solicitarCompra}
+            estado={estadoRep}
+            onEstado={cambiarEstado}
             pastilla={pastilla}
           />
-        )
-      case 'banco-ayuda':
-        return <BancoAyuda />
+        );
+      case "banco-ayuda":
+        return <BancoAyuda />;
       default:
+        if (!planUsuario) {
+          return (
+            <Ventas
+              planUsuario={planUsuario}
+              onNavegar={navegar}
+              onElegirPlan={setPlanEnCheckout}
+              onIrSeccion={irASeccion}
+              modulosComprados={modulosComprados}
+            />
+          );
+        }
         return (
           <Inicio
             planUsuario={planUsuario}
@@ -253,57 +457,98 @@ function Reinicio({ catalogo }) {
             onAbrirVideo={abrirItem}
             onNavegar={navegar}
             pastilla={pastilla}
+            modulosComprados={modulosComprados}
+            onSolicitarCompra={solicitarCompra}
           />
-        )
+        );
     }
-  }
+  };
 
   return (
     <div className="app">
-      <Header
-        busqueda={busqueda}
-        onBuscar={setBusqueda}
-        onElegirCategoria={(catId) => navegar('categorias', catId)}
-        onInicio={() => navegar('inicio')}
-        onAyuda={() => setAyudaAbierta(true)}
-        planUsuario={planUsuario}
-        suscripcion={suscripcion}
-        onIrPlanes={() => navegar('suscripciones')}
-        onCancelar={cancelarSuscripcion}
-        onCerrarSesion={cerrarSesion}
-      />
+      {mostrarVentas ? (
+        <MenuVentas
+          planUsuario={planUsuario}
+          estado={estadoRep}
+          onEstado={cambiarEstado}
+          onAyuda={() => setAyudaAbierta(true)}
+          onIrSeccion={irASeccion}
+          onIrPlanes={() => navegar("suscripciones")}
+          onAbrirLogin={() => setLoginAbierto(true)}
+        />
+      ) : (
+        <>
+          <Header
+            busqueda={busqueda}
+            onBuscar={setBusqueda}
+            onElegirCategoria={(catId) => navegar("categorias", catId)}
+            onInicio={() => navegar("inicio")}
+            onAyuda={() => setAyudaAbierta(true)}
+            planUsuario={planUsuario}
+            suscripcion={suscripcion}
+            onIrPlanes={() => navegar("suscripciones")}
+            onCancelar={cancelarSuscripcion}
+            onCerrarSesion={cerrarSesion}
+            estado={estadoRep}
+            onEstado={cambiarEstado}
+          />
 
-      <NavBar
-        pagina={busqueda.trim() ? null : pagina}
-        categoria={categoria}
-        planUsuario={planUsuario}
-        onNavegar={navegar}
-      />
+          <NavBar
+            pagina={busqueda.trim() ? null : pagina}
+            categoria={categoria}
+            planUsuario={planUsuario}
+            onNavegar={navegar}
+          />
+        </>
+      )}
 
       <main className="contenido">{renderPagina()}</main>
 
       <footer className="pie">
-        <button type="button" className="enlace pie__enlace" onClick={() => navegar('banco-ayuda')}>
+        <button
+          type="button"
+          className="enlace pie__enlace"
+          onClick={() => navegar("banco-ayuda")}
+        >
           <LifeBuoy size={16} aria-hidden="true" /> Banco de ayuda
         </button>
         <span>Reinicio</span>
       </footer>
 
+      {loginAbierto && (
+        <LoginModal onCerrar={cerrarLogin} onExito={loginExitoso} />
+      )}
+
       {upsellAbierto && (
-        <Modal titulo="Desbloquea todas las secciones" onCerrar={() => setUpsellAbierto(false)} ancho={480}>
-          <p style={{ marginBottom: '1rem' }}>
-            Ya diste el paso con 3 secciones. ¿Quieres aprovechar el paquete completo con las 6 secciones y acceso total?
+        <Modal
+          titulo="Desbloquea todas las secciones"
+          onCerrar={() => setUpsellAbierto(false)}
+          ancho={480}
+        >
+          <p style={{ marginBottom: "1rem" }}>
+            Ya diste el paso con 3 secciones. ¿Quieres aprovechar el paquete
+            completo con las 6 secciones y acceso total?
           </p>
-          <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'flex-end' }}>
-            <button className="btn" onClick={() => setUpsellAbierto(false)}>
+          <div
+            style={{
+              display: "flex",
+              gap: "0.75rem",
+              justifyContent: "flex-end",
+            }}
+          >
+            <button
+              className="btn"
+              style={{ color: "#111827" }}
+              onClick={() => setUpsellAbierto(false)}
+            >
               Seguir con mi plan
             </button>
             <button
               className="btn btn--primario"
               onClick={() => {
-                setUpsellAbierto(false)
-                const planCompleto = PLANES[PLANES.length - 1]
-                if (planCompleto) setPlanEnCheckout(planCompleto)
+                setUpsellAbierto(false);
+                const planCompleto = PLANES[PLANES.length - 1];
+                if (planCompleto) setPlanEnCheckout(planCompleto);
               }}
             >
               Ver paquete completo
@@ -316,23 +561,20 @@ function Reinicio({ catalogo }) {
         <CheckoutModal
           plan={planEnCheckout}
           periodo={periodo}
-          suscripcionActual={suscripcion}
-          tienePastilla={Boolean(pastilla)}
+          moduloInicial={categoriaPendiente ?? ""}
           onCerrar={cerrarCheckout}
           onExito={pagoExitoso}
           onPastilla={elegirPastilla}
-          onCompletarDirecto={completarCheckoutDirecto}
         />
       )}
 
-      {itemAbierto && (
-        esTextoPlanoAbierto ? (
+      {itemAbierto &&
+        (esTextoPlanoAbierto ? (
           <TextoPlanoModal
             item={itemAbierto}
             planUsuario={planUsuario}
             onCerrar={cerrarItem}
             onIrPlanes={irAPlanes}
-            onDesbloquear={irACheckoutDirecto}
           />
         ) : (
           <VideoModal
@@ -340,16 +582,18 @@ function Reinicio({ catalogo }) {
             planUsuario={planUsuario}
             onCerrar={cerrarItem}
             onIrPlanes={irAPlanes}
-            onDesbloquear={irACheckoutDirecto}
             onAnterior={videoAnterior ? () => abrirItem(videoAnterior) : null}
-            onSiguiente={videoSiguiente ? () => abrirItem(videoSiguiente) : null}
+            onSiguiente={
+              videoSiguiente ? () => abrirItem(videoSiguiente) : null
+            }
           />
-        )
-      )}
+        ))}
+
+      {bienvenidaAbierta && <VideoBienvenida onTerminar={terminarBienvenida} />}
 
       {ayudaAbierta && <AyudaModal onCerrar={cerrarAyuda} />}
 
       <Toast mensaje={toast} />
     </div>
-  )
+  );
 }

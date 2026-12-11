@@ -1,0 +1,36 @@
+import { db } from "./db.js";
+
+// Columnas nuevas que usa la app. Se agregan solas al arrancar la API si todavía no existen,
+// así no hace falta correr SQL a mano (y se puede reiniciar las veces que sea).
+const COLUMNAS = [
+  // Categoría dentro del módulo (ej. "Tus hijos" en Proyecto de vida)
+  ["videos", "subcategoria", "VARCHAR(80) NULL"],
+  // Marca el video para la biblioteca de Videos destacados de Inicio
+  ["videos", "destacado", "TINYINT(1) NOT NULL DEFAULT 0"],
+  // Estado de la República al que pertenece un PDF (para el selector de Jurídico)
+  ["texto_plano", "estado", "VARCHAR(40) NULL"],
+  // Cuántos módulos incluye el plan (1, 3...). Vacío = lo deduce la app por el nivel del plan
+  ["planes", "max_modulos", "INT NULL"],
+];
+
+export async function migrar() {
+  for (const [tabla, columna, definicion] of COLUMNAS) {
+    try {
+      const [filas] = await db.query(
+        `SELECT 1 FROM information_schema.COLUMNS
+         WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?`,
+        [tabla, columna],
+      );
+      if (filas.length) continue;
+      await db.query(
+        `ALTER TABLE \`${tabla}\` ADD COLUMN \`${columna}\` ${definicion}`,
+      );
+      console.log(`Migración: ${tabla}.${columna} agregada`);
+    } catch (err) {
+      console.error(
+        `Migración: no se pudo revisar ${tabla}.${columna}:`,
+        err.message,
+      );
+    }
+  }
+}

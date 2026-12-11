@@ -1,47 +1,53 @@
-import { useEffect, useState } from 'react'
-import { Pencil, Trash2, Film, FileText } from 'lucide-react'
-import Interruptor from './Interruptor'
+import { useState } from "react";
+import {
+  Pencil,
+  Trash2,
+  Film,
+  FileText,
+  Image as ImageIcon,
+} from "lucide-react";
+import Interruptor from "./Interruptor";
 
+// Un renglón de la lista (sirve tanto para videos como para contenido multiformato)
 export default function FilaVideo({ video, onEditar, onPublicar, onBorrar }) {
-  const [confirmando, setConfirmando] = useState(false)
-  const [ocupado, setOcupado] = useState(false)
+  const [confirmando, setConfirmando] = useState(false);
+  const [ocupado, setOcupado] = useState(false);
 
-  const esTextoPlano = 'pdfUrl' in video || ('imagenUrl' in video && !video.duracion)
-  const urlInicial = video.miniaturaUrl || video.imagenUrl || null
-  const [srcImg, setSrcImg] = useState(urlInicial)
-
-  useEffect(() => {
-    setSrcImg(video.miniaturaUrl || video.imagenUrl || null)
-  }, [video.id, video.miniaturaUrl, video.imagenUrl])
+  // Detectamos si es un elemento multiformato (texto plano / PDF / imagen)
+  const esTextoPlano =
+    "pdfUrl" in video || ("imagenUrl" in video && !video.duracion);
 
   const cambiarPublicado = async (valor) => {
-    setOcupado(true)
-    await onPublicar(video, valor)
-    setOcupado(false)
-  }
+    setOcupado(true);
+    await onPublicar(video, valor);
+    setOcupado(false);
+  };
 
   const borrar = async () => {
-    setOcupado(true)
-    const ok = await onBorrar(video)
+    setOcupado(true);
+    const ok = await onBorrar(video);
     if (!ok) {
-      setOcupado(false)
-      setConfirmando(false)
+      setOcupado(false);
+      setConfirmando(false);
     }
-  }
+  };
 
   return (
-    <article className={'fila-video' + (video.publicado ? '' : ' fila-video--borrador')}>
+    <article
+      className={
+        "fila-video" + (video.publicado ? "" : " fila-video--borrador")
+      }
+    >
       <button
         className="fila-video__mini"
         onClick={() => onEditar(video)}
         aria-label={`Editar ${video.titulo}`}
       >
-        {srcImg ? (
+        {video.miniaturaUrl || video.imagenUrl ? (
           <img
-            key={srcImg}
-            src={srcImg}
+            src={video.miniaturaUrl || video.imagenUrl}
             alt=""
-            onError={() => setSrcImg(null)}
+            loading="lazy"
           />
         ) : esTextoPlano ? (
           <FileText size={22} strokeWidth={1.5} aria-hidden="true" />
@@ -49,8 +55,9 @@ export default function FilaVideo({ video, onEditar, onPublicar, onBorrar }) {
           <Film size={22} strokeWidth={1.5} aria-hidden="true" />
         )}
 
+        {/* Mostramos duración si es video, o etiqueta descriptiva si es texto plano */}
         <span className="fila-video__duracion">
-          {video.duracion ? video.duracion : 'Multiformato'}
+          {video.duracion ? video.duracion : "Multiformato"}
         </span>
       </button>
 
@@ -59,8 +66,25 @@ export default function FilaVideo({ video, onEditar, onPublicar, onBorrar }) {
         <p className="fila-video__desc">{video.descripcion}</p>
         <div className="fila-video__etiquetas">
           <span className="etiqueta">{video.categoria}</span>
-          <span className={`etiqueta etiqueta--plan-${video.planNivel}`}>{video.plan}</span>
-          {esTextoPlano && <span className="etiqueta etiqueta--secundaria">PDF / Guía</span>}
+          <span className={`etiqueta etiqueta--plan-${video.planNivel}`}>
+            {video.plan}
+          </span>
+          {esTextoPlano && (
+            <span className="etiqueta etiqueta--secundaria">PDF / Guía</span>
+          )}
+          {video.subcategoria && (
+            <span className="etiqueta etiqueta--secundaria">
+              {video.subcategoria}
+            </span>
+          )}
+          {video.estado && (
+            <span className="etiqueta etiqueta--secundaria">
+              {video.estado}
+            </span>
+          )}
+          {video.destacado && (
+            <span className="etiqueta etiqueta--secundaria">Destacado</span>
+          )}
         </div>
       </div>
 
@@ -69,9 +93,11 @@ export default function FilaVideo({ video, onEditar, onPublicar, onBorrar }) {
           activo={video.publicado}
           onCambiar={cambiarPublicado}
           disabled={ocupado}
-          etiqueta={video.publicado ? 'Ocultar de la app' : 'Publicar en la app'}
+          etiqueta={
+            video.publicado ? "Ocultar de la app" : "Publicar en la app"
+          }
         />
-        <span>{video.publicado ? 'Publicado' : 'Borrador'}</span>
+        <span>{video.publicado ? "Publicado" : "Borrador"}</span>
       </div>
 
       <div className="fila-video__acciones">
@@ -115,5 +141,5 @@ export default function FilaVideo({ video, onEditar, onPublicar, onBorrar }) {
         )}
       </div>
     </article>
-  )
+  );
 }

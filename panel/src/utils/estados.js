@@ -1,0 +1,40 @@
+// Los 32 estados de la República: se usan para asignar PDFs a cada estado.
+export const ESTADOS = [
+  "Aguascalientes",
+  "Baja California",
+  "Baja California Sur",
+  "Campeche",
+  "Chiapas",
+  "Chihuahua",
+  "Ciudad de México",
+  "Coahuila",
+  "Colima",
+  "Durango",
+  "Estado de México",
+  "Guanajuato",
+  "Guerrero",
+  "Hidalgo",
+  "Jalisco",
+  "Michoacán",
+  "Morelos",
+  "Nayarit",
+  "Nuevo León",
+  "Oaxaca",
+  "Puebla",
+  "Querétaro",
+  "Quintana Roo",
+  "San Luis Potosí",
+  "Sinaloa",
+  "Sonora",
+  "Tabasco",
+  "Tamaulipas",
+  "Tlaxcala",
+  "Veracruz",
+  "Yucatán",
+  "Zacatecas",
+];
+
+// Categorías con las que arranca cada módulo (se pueden escribir otras al subir el video).
+export const SUBCATEGORIAS_INICIALES = {
+  "proyecto de vida": ["Tus hijos", "Los 4 acuerdos", "Nuevas parejas"],
+};

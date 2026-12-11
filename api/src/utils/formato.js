@@ -1,28 +1,60 @@
 // Convierte filas de MySQL a la forma que ya usa la app Reinicio,
 // así el frontend casi no tuvo que cambiar.
 
-const DIAS_NUEVO = 14
+const DIAS_NUEVO = 14;
 
-export const urlVideo = (archivo) => (archivo ? `/uploads/videos/${archivo}` : null)
-export const urlMiniatura = (archivo) => (archivo ? `/uploads/miniaturas/${archivo}` : null)
-export const urlDocumentacion = (archivo) => (archivo ? `/uploads/documentacion/${archivo}` : null)
+const normalizarRutaUpload = (archivo, carpeta) => {
+  if (!archivo || typeof archivo !== "string") return null;
+  const limpia = archivo.trim().replace(/^\/+/, "");
+  if (!limpia) return null;
 
-export const textoDuracion = (seg) => `${Math.max(1, Math.round((seg || 0) / 60))} min`
+  if (
+    /^https?:\/\//i.test(limpia) ||
+    limpia.startsWith("data:") ||
+    limpia.startsWith("blob:")
+  ) {
+    return limpia;
+  }
+
+  if (limpia.startsWith("uploads/")) {
+    return `/${limpia}`;
+  }
+
+  if (limpia.startsWith(`${carpeta}/`)) {
+    return `/uploads/${limpia}`;
+  }
+
+  return `/uploads/${carpeta}/${limpia}`;
+};
+
+export const urlVideo = (archivo) => normalizarRutaUpload(archivo, "videos");
+export const urlMiniatura = (archivo) =>
+  normalizarRutaUpload(archivo, "miniaturas");
+export const urlDocumentacion = (archivo) =>
+  normalizarRutaUpload(archivo, "documentacion");
+
+export const textoDuracion = (seg) =>
+  `${Math.max(1, Math.round((seg || 0) / 60))} min`;
 
 export const esNuevo = (fecha) =>
-  !!fecha && Date.now() - new Date(fecha).getTime() < DIAS_NUEVO * 24 * 60 * 60 * 1000
+  !!fecha &&
+  Date.now() - new Date(fecha).getTime() < DIAS_NUEVO * 24 * 60 * 60 * 1000;
 
 export const planParaApp = (p) => ({
   id: p.clave,
   nombre: p.nombre,
-  corto: p.nombre.replace(/^Plan\s+/i, '').toLowerCase(),
+  corto: p.nombre.replace(/^Plan\s+/i, "").toLowerCase(),
   nivel: p.nivel,
   precioMensual: Number(p.precio_mensual),
   precioAnual: Number(p.precio_anual),
-  beneficios: p.beneficios.split('\n').map((b) => b.trim()).filter(Boolean),
-})
+  maxModulos: p.max_modulos ? Number(p.max_modulos) : null,
+  beneficios: p.beneficios
+    .split("\n")
+    .map((b) => b.trim())
+    .filter(Boolean),
+});
 
-export const categoriaParaApp = (c) => ({ id: c.slug, nombre: c.nombre })
+export const categoriaParaApp = (c) => ({ id: c.slug, nombre: c.nombre });
 
 export const videoParaApp = (v) => ({
   id: v.id,
@@ -32,9 +64,12 @@ export const videoParaApp = (v) => ({
   planRequerido: v.plan_clave,
   duracion: textoDuracion(v.duracion_seg),
   nuevo: esNuevo(v.publicado_en),
+  subcategoria: v.subcategoria || null,
+  destacado: !!v.destacado,
+  fechaPublicacion: v.publicado_en,
   videoUrl: urlVideo(v.archivo),
   miniaturaUrl: urlMiniatura(v.miniatura),
-})
+});
 
 export const videoParaPanel = (v) => ({
   id: v.id,
@@ -50,9 +85,11 @@ export const videoParaPanel = (v) => ({
   publicado: !!v.publicado,
   publicadoEn: v.publicado_en,
   creadoEn: v.creado_en,
+  subcategoria: v.subcategoria || "",
+  destacado: !!v.destacado,
   videoUrl: urlVideo(v.archivo),
   miniaturaUrl: urlMiniatura(v.miniatura),
-})
+});
 
 export const textoPlanoParaApp = (tp) => ({
   id: tp.id,
@@ -61,11 +98,12 @@ export const textoPlanoParaApp = (tp) => ({
   categoria: tp.categoria_slug,
   planRequerido: tp.plan_clave,
   orden: tp.orden,
+  estado: tp.estado || null,
   nuevo: esNuevo(tp.publicado_en),
   videoUrl: urlVideo(tp.video),
   imagenUrl: urlDocumentacion(tp.imagen),
   pdfUrl: urlDocumentacion(tp.pdf),
-})
+});
 
 export const textoPlanoParaPanel = (tp) => ({
   id: tp.id,
@@ -83,4 +121,4 @@ export const textoPlanoParaPanel = (tp) => ({
   videoUrl: urlVideo(tp.video),
   imagenUrl: urlDocumentacion(tp.imagen),
   pdfUrl: urlDocumentacion(tp.pdf),
-})
+});

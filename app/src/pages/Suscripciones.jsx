@@ -1,19 +1,27 @@
-import PlanCard from '../components/PlanCard'
-import { PLANES } from '../data/cursos'
+import PlanCard from "../components/PlanCard";
+import { PLANES } from "../data/cursos";
 
-export default function Suscripciones({ planUsuario, periodo, onCambiarPeriodo, onElegirPlan }) {
+export default function Suscripciones({
+  planUsuario,
+  periodo,
+  onCambiarPeriodo,
+  onElegirPlan,
+}) {
   return (
     <section aria-label="Suscripciones">
       <div className="periodo" role="radiogroup" aria-label="Forma de pago">
-        {['mensual', 'anual'].map((p) => (
+        {["mensual", "anual"].map((p) => (
           <button
             key={p}
             role="radio"
             aria-checked={periodo === p}
-            className={'periodo__opcion' + (periodo === p ? ' periodo__opcion--activa' : '')}
+            className={
+              "periodo__opcion" +
+              (periodo === p ? " periodo__opcion--activa" : "")
+            }
             onClick={() => onCambiarPeriodo(p)}
           >
-            {p === 'mensual' ? 'Mensual' : 'Anual'}
+            {p === "mensual" ? "Mensual" : "Anual"}
           </button>
         ))}
       </div>
@@ -30,5 +38,5 @@ export default function Suscripciones({ planUsuario, periodo, onCambiarPeriodo, 
         ))}
       </div>
     </section>
-  )
+  );
 }

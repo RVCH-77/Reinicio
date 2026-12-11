@@ -43,10 +43,11 @@ CREATE TABLE IF NOT EXISTS videos (
 );
 
 INSERT IGNORE INTO planes (clave, nombre, nivel, precio_mensual, precio_anual, beneficios) VALUES
-  ('estandar', 'Plan estándar', 1, 149, 1490, 'Cursos del plan estándar\nCalidad HD\n1 dispositivo a la vez'),
-  ('plus',     'Plan plus',     2, 249, 2490, 'Todo lo del estándar\nCursos del plan plus\nDescargas sin conexión\n2 dispositivos a la vez'),
-  ('premium',  'Plan premium',  3, 399, 3990, 'Todos los cursos\nMaterial descargable\nConstancia al terminar\n4 dispositivos a la vez');
-
+  ('estandar', 'Plan estándar', 1, 50, 500, '1 módulo a tu elección\nCalidad HD\n1 dispositivo a la vez'),
+  ('plus',     'Plan plus',     2, 100, 1000, 'Hasta 3 módulos a tu elección\nCalidad HD\n2 dispositivos a la vez'),
+  ('premium',  'Plan premium',  3, 200, 2000, 'Todos los módulos\nMaterial descargable\nConstancia al terminar\n4 dispositivos a la vez');
+  
+  
 INSERT IGNORE INTO categorias (slug, nombre, orden) VALUES
   ('juridico', 'Jurídico', 1),
   ('cuerpo', 'Cuerpo', 2),

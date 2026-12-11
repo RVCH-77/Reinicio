@@ -5,23 +5,25 @@
 // "vivos", todos los archivos que hacen import { VIDEOS } ven los datos ya cargados.
 // Si más adelante el catálogo debe actualizarse sin recargar, esto se pasa a un Context.
 
-export let PLANES = []
-export let CATEGORIAS = []
-export let VIDEOS = []
-export let TEXTO_PLANO = []
+export let PLANES = [];
+export let CATEGORIAS = [];
+export let VIDEOS = [];
+export let TEXTO_PLANO = [];
 
 export async function cargarCatalogo() {
-  const res = await fetch('/api/catalogo')
-  if (!res.ok) throw new Error('No se pudo cargar el catálogo')
-  const datos = await res.json()
-  PLANES = Array.isArray(datos.planes) ? datos.planes : []
-  CATEGORIAS = Array.isArray(datos.categorias) ? datos.categorias : []
-  VIDEOS = Array.isArray(datos.videos) ? datos.videos : []
-  TEXTO_PLANO = Array.isArray(datos.textoPlano) ? datos.textoPlano : []
-  return {
-    planes: PLANES,
-    categorias: CATEGORIAS,
-    videos: VIDEOS,
-    textoPlano: TEXTO_PLANO,
+  try {
+    const res = await fetch("/api/catalogo");
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const datos = await res.json();
+    PLANES = datos.planes ?? [];
+    CATEGORIAS = datos.categorias ?? [];
+    VIDEOS = datos.videos ?? [];
+    TEXTO_PLANO = datos.textoPlano ?? [];
+  } catch (err) {
+    console.warn("No se pudo cargar /api/catalogo:", err);
+    PLANES = [];
+    CATEGORIAS = [];
+    VIDEOS = [];
+    TEXTO_PLANO = [];
   }
 }
