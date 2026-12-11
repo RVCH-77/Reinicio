@@ -117,15 +117,28 @@ export default function App() {
 
 function Reinicio() {
   const sesionInicial = leerSesionGuardada();
+  const suscripcionInicial = (() => {
+    const s = sesionInicial?.suscripcion;
+    if (!s) return null;
+    const planResuelto =
+      buscarPlan(s.planId) ?? s.plan ?? resolverPlanDeUsuario(s);
+    const planIdResuelto = planResuelto?.id ?? s.planId ?? null;
+    return {
+      ...s,
+      planId: planIdResuelto,
+      plan: planResuelto ?? s.plan ?? null,
+      periodo: s.periodo ?? s.frecuencia ?? sesionInicial?.periodo ?? "mensual",
+    };
+  })();
 
   const [pagina, setPagina] = useState(() => {
     const params = new URLSearchParams(window.location.search);
     if (params.get("vista") === "suscripciones") return "suscripciones";
-    return sesionInicial?.suscripcion ? "categorias" : "inicio";
+    return suscripcionInicial ? "categorias" : "inicio";
   });
   const [busqueda, setBusqueda] = useState("");
   const [categoria, setCategoria] = useState(() => {
-    if (!sesionInicial?.suscripcion) return null;
+    if (!suscripcionInicial) return null;
     const modulos = sesionInicial?.modulosComprados || [];
     return modulos.includes("finanzas")
       ? "finanzas"
@@ -151,9 +164,7 @@ function Reinicio() {
   const [loginAbierto, setLoginAbierto] = useState(false);
 
   // --- Suscripcion, módulos comprados y upsell ---
-  const [suscripcion, setSuscripcion] = useState(
-    () => sesionInicial?.suscripcion ?? null,
-  );
+  const [suscripcion, setSuscripcion] = useState(() => suscripcionInicial);
   const [modulosComprados, setModulosComprados] = useState(
     () => sesionInicial?.modulosComprados ?? [],
   );
