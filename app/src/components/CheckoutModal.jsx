@@ -248,7 +248,9 @@ export default function CheckoutModal({
       guardarPerfil();
       onExito({
         ...sub,
+        planId: plan.id,
         plan,
+        periodo,
         moduloId: moduloElegido,
         modulosComprados: modulosElegidos,
       });

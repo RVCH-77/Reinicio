@@ -323,7 +323,18 @@ function Reinicio() {
   };
 
   const pagoExitoso = (sub) => {
-    setSuscripcion(sub);
+    const planResuelto =
+      buscarPlan(sub?.planId) ?? sub?.plan ?? resolverPlanDeUsuario(sub);
+    const planIdResuelto = planResuelto?.id ?? sub?.planId ?? null;
+    const periodoResuelto = sub?.periodo ?? sub?.frecuencia ?? periodo;
+    const subNormalizada = {
+      ...sub,
+      planId: planIdResuelto,
+      plan: planResuelto ?? sub?.plan ?? null,
+      periodo: periodoResuelto,
+    };
+
+    setSuscripcion(subNormalizada);
 
     const comprados = Array.isArray(sub?.modulosComprados)
       ? sub.modulosComprados
@@ -346,12 +357,12 @@ function Reinicio() {
     setModulosComprados(unicosModulos);
 
     guardarSesionEnStorage({
-      suscripcion: sub,
+      suscripcion: subNormalizada,
       modulosComprados: unicosModulos,
-      periodo,
+      periodo: periodoResuelto,
     });
 
-    const planComprado = buscarPlan(sub.planId) ?? sub.plan;
+    const planComprado = planResuelto;
     setToast(`Suscripción activa: ${planComprado?.nombre ?? ""}`);
 
     const planCompleto = PLANES[PLANES.length - 1];
