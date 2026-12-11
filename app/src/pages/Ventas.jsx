@@ -24,15 +24,22 @@ const PILARES = [
 
 // Beneficios por posición del plan (estándar, plus, premium).
 const BENEFICIOS = [
-  ["1 módulo a tu elección", "Calidad HD", "1 dispositivo a la vez"],
+  [
+    "1 módulo a tu elección",
+    "Acceso a Banco de ayuda",
+    "Calidad HD",
+    "1 dispositivo a la vez",
+  ],
   [
     "Hasta 3 módulos a tu elección",
+    "Acceso a Banco de ayuda",
     "Calidad HD",
     "Descargas sin conexión",
     "2 dispositivos a la vez",
   ],
   [
     "Todos los módulos",
+    "Acceso a Banco de ayuda",
     "Material descargable",
     "Constancia al terminar",
     "4 dispositivos a la vez",
@@ -177,15 +184,17 @@ export default function Ventas({
           Herramientas prácticas para reconstruirte y avanzar.
         </p>
         <div className="modulos-grid modulos-grid--fila ventas-modulos">
-          {CATEGORIAS.map((c) => (
-            <ModuloCard
-              key={c.id}
-              compacto
-              categoria={c}
-              bloqueado
-              onClick={() => onNavegar("categorias", c.id)}
-            />
-          ))}
+          {[{ id: "banco-ayuda", nombre: "Banco de ayuda" }, ...CATEGORIAS].map(
+            (c) => (
+              <ModuloCard
+                key={c.id}
+                compacto
+                categoria={c}
+                bloqueado
+                onClick={() => onIrSeccion("planes")}
+              />
+            ),
+          )}
         </div>
       </section>
 

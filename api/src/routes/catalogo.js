@@ -1,5 +1,8 @@
 import { Router } from "express";
+import fs from "node:fs";
+import path from "node:path";
 import { db } from "../db.js";
+import { CARPETA_UPLOADS } from "../middleware/subidas.js";
 import {
   planParaApp,
   categoriaParaApp,
@@ -8,6 +11,16 @@ import {
 } from "../utils/formato.js";
 
 const router = Router();
+
+function resolverUrlDocumentoEstado(archivo) {
+  if (!archivo) return null;
+  const nombre = path.basename(String(archivo).trim());
+  if (!nombre) return null;
+  if (fs.existsSync(path.join(CARPETA_UPLOADS, "documento_estado", nombre))) {
+    return `/uploads/documento_estado/${nombre}`;
+  }
+  return `/uploads/documentacion/${nombre}`;
+}
 
 // Lo que consume la app Reinicio: planes, categorías, videos, texto plano y documentos por estado
 router.get("/", async (req, res, next) => {
@@ -32,26 +45,37 @@ router.get("/", async (req, res, next) => {
       WHERE tp.publicado = 1
       ORDER BY tp.orden ASC, tp.id DESC
     `);
-    const [documentosEstado] = await db.query(`
-      SELECT id, estado, titulo, archivo, actualizado_en
-      FROM documentos_estado
-      WHERE publicado = 1
-      ORDER BY estado ASC
-    `);
+
+    let documentosEstado = [];
+    try {
+      const [docsEstado] = await db.query(`
+        SELECT id, estado, titulo, archivo, actualizado_en
+        FROM documentos_estado
+        WHERE publicado = 1
+        ORDER BY estado ASC, id DESC
+      `);
+      documentosEstado = docsEstado.map((d) => {
+        const ruta = resolverUrlDocumentoEstado(d.archivo);
+        return {
+          id: d.id,
+          estado: d.estado,
+          titulo: d.titulo,
+          archivo: d.archivo,
+          pdfUrl: ruta,
+          url: ruta,
+          actualizadoEn: d.actualizado_en,
+        };
+      });
+    } catch {
+      documentosEstado = [];
+    }
 
     res.json({
       planes: planes.map(planParaApp),
       categorias: categorias.map(categoriaParaApp),
       videos: videos.map(videoParaApp),
       textoPlano: textoPlano.map(textoPlanoParaApp),
-      documentosEstado: documentosEstado.map((d) => ({
-        id: d.id,
-        estado: d.estado,
-        titulo: d.titulo,
-        archivo: d.archivo,
-        url: `/uploads/documento_estado/${d.archivo}`,
-        actualizadoEn: d.actualizado_en,
-      })),
+      documentosEstado,
     });
   } catch (err) {
     next(err);

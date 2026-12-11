@@ -42,6 +42,29 @@ CREATE TABLE IF NOT EXISTS videos (
   INDEX idx_videos_publicado (publicado, publicado_en)
 );
 
+CREATE TABLE IF NOT EXISTS usuarios_suscripciones (
+  id               INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  nombre           VARCHAR(150) NOT NULL,
+  edad             TINYINT UNSIGNED NULL,
+  ciudad           VARCHAR(120) NULL,
+  correo           VARCHAR(180) NOT NULL,
+  password_hash    VARCHAR(255) NOT NULL,
+  whatsapp         VARCHAR(30)  NULL,
+  motivo           VARCHAR(150) NULL,
+  canal_origen     VARCHAR(150) NULL,
+  ocupacion        VARCHAR(150) NULL,
+  plan_id          INT          NULL,
+  modulos_elegidos TEXT         NULL,
+  frecuencia       ENUM('mensual','anual') NOT NULL DEFAULT 'mensual',
+  monto            DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+  estado           ENUM('pendiente','activa','cancelada','vencida') NOT NULL DEFAULT 'pendiente',
+  creado_en        DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  actualizado_en   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_usuarios_suscripciones_correo (correo),
+  KEY idx_usuarios_suscripciones_plan (plan_id),
+  CONSTRAINT fk_usuarios_suscripciones_plan FOREIGN KEY (plan_id) REFERENCES planes(id) ON DELETE SET NULL ON UPDATE CASCADE
+);
+
 INSERT IGNORE INTO planes (clave, nombre, nivel, precio_mensual, precio_anual, beneficios) VALUES
   ('estandar', 'Plan estándar', 1, 50, 500, '1 módulo a tu elección\nCalidad HD\n1 dispositivo a la vez'),
   ('plus',     'Plan plus',     2, 100, 1000, 'Hasta 3 módulos a tu elección\nCalidad HD\n2 dispositivos a la vez'),

@@ -37,14 +37,18 @@ router.post("/suscripciones/verificar-cuenta", async (req, res) => {
     }
 
     const [rows] = await db.query(
-      `SELECT id, correo FROM usuarios_suscripciones WHERE ${condiciones.join(" OR ")} LIMIT 1`,
+      `SELECT id, correo, whatsapp FROM usuarios_suscripciones WHERE ${condiciones.join(" OR ")} LIMIT 1`,
       params,
     );
 
     if (rows.length > 0) {
+      const coincideCorreo =
+        correo && String(rows[0].correo || "").trim().toLowerCase() === correo;
       return res.json({
         existe: true,
-        error: "Ya existe una cuenta registrada con este correo electrónico.",
+        error: coincideCorreo
+          ? "Ya existe una cuenta registrada con este correo electrónico."
+          : "Ya existe una cuenta registrada con este número de WhatsApp.",
       });
     }
 
@@ -109,10 +113,7 @@ router.post("/suscripciones", async (req, res) => {
     const planClave = String(body.plan_clave || body.planId || body.plan || "")
       .trim()
       .toLowerCase();
-    let monto =
-      body.monto !== undefined && body.monto !== "" && body.monto !== null
-        ? Number(body.monto)
-        : null;
+    let monto = 0;
 
     if (!planId && planClave) {
       const [planesRows] = await db.query(
@@ -121,14 +122,12 @@ router.post("/suscripciones", async (req, res) => {
       );
       if (planesRows.length > 0) {
         planId = planesRows[0].id;
-        if (monto === null || Number.isNaN(monto)) {
-          monto =
-            frecuencia === "anual"
-              ? Number(planesRows[0].precio_anual)
-              : Number(planesRows[0].precio_mensual);
-        }
+        monto =
+          frecuencia === "anual"
+            ? Number(planesRows[0].precio_anual)
+            : Number(planesRows[0].precio_mensual);
       }
-    } else if (planId && (monto === null || Number.isNaN(monto))) {
+    } else if (planId) {
       const [planesRows] = await db.query(
         "SELECT precio_mensual, precio_anual FROM planes WHERE id = ? LIMIT 1",
         [planId],
@@ -141,9 +140,26 @@ router.post("/suscripciones", async (req, res) => {
       }
     }
 
-    if (monto === null || Number.isNaN(monto)) {
+    if (Number.isNaN(monto)) {
       monto = 0;
     }
+
+    const modulosCrudos = Array.isArray(body.modulosIds)
+      ? body.modulosIds
+      : Array.isArray(body.modulos)
+        ? body.modulos
+        : body.moduloId
+          ? [body.moduloId]
+          : [];
+    const modulosElegidos = [
+      ...new Set(
+        modulosCrudos
+          .map((m) => String(m || "").trim().toLowerCase())
+          .filter(Boolean),
+      ),
+    ];
+    const modulosJson =
+      modulosElegidos.length > 0 ? JSON.stringify(modulosElegidos) : null;
 
     const [existente] = await db.query(
       "SELECT id FROM usuarios_suscripciones WHERE correo = ? LIMIT 1",
@@ -160,8 +176,8 @@ router.post("/suscripciones", async (req, res) => {
     const [result] = await db.query(
       `INSERT INTO usuarios_suscripciones (
         nombre, edad, ciudad, correo, password_hash, whatsapp,
-        motivo, canal_origen, ocupacion, plan_id, frecuencia, monto, estado
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'activa')`,
+        motivo, canal_origen, ocupacion, plan_id, modulos_elegidos, frecuencia, monto, estado
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'activa')`,
       [
         nombre,
         edad,
@@ -173,6 +189,7 @@ router.post("/suscripciones", async (req, res) => {
         canalOrigen,
         ocupacion,
         planId,
+        modulosJson,
         frecuencia,
         monto,
       ],
@@ -189,6 +206,7 @@ router.post("/suscripciones", async (req, res) => {
       nombre,
       correo,
       plan_id: planId,
+      modulosComprados: modulosElegidos,
       frecuencia,
       monto,
       estado: "activa",
@@ -215,7 +233,7 @@ router.post("/suscripciones/login", async (req, res) => {
     }
 
     const [rows] = await db.query(
-      `SELECT u.id, u.nombre, u.correo, u.password_hash, u.plan_id, u.frecuencia, u.estado,
+      `SELECT u.id, u.nombre, u.correo, u.password_hash, u.plan_id, u.modulos_elegidos, u.frecuencia, u.estado,
               p.clave AS plan_clave
        FROM usuarios_suscripciones u
        LEFT JOIN planes p ON p.id = u.plan_id
@@ -238,6 +256,16 @@ router.post("/suscripciones/login", async (req, res) => {
         .json({ error: "Correo o contraseña incorrectos." });
     }
 
+    let modulosElegidos = [];
+    if (usuario.modulos_elegidos) {
+      try {
+        const parsed = JSON.parse(usuario.modulos_elegidos);
+        if (Array.isArray(parsed)) modulosElegidos = parsed;
+      } catch {
+        modulosElegidos = [];
+      }
+    }
+
     const token = jwt.sign(
       { id: usuario.id, correo: usuario.correo, tipo: "suscriptor" },
       JWT_SECRETO,
@@ -252,6 +280,7 @@ router.post("/suscripciones/login", async (req, res) => {
         correo: usuario.correo,
         plan_id: usuario.plan_id,
         plan_clave: usuario.plan_clave || null,
+        modulos_elegidos: modulosElegidos,
         frecuencia: usuario.frecuencia || "mensual",
         estado: usuario.estado,
       },

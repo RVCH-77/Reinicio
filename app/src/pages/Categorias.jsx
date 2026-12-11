@@ -111,6 +111,10 @@ export default function Categorias({
       }
       return;
     }
+    if (mod.id === "banco-ayuda" && typeof onNavegar === "function") {
+      onNavegar("banco-ayuda");
+      return;
+    }
     onCambiarCategoria(mod.id);
   };
 

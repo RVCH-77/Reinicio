@@ -272,10 +272,15 @@ function Reinicio() {
     const freq = u.frecuencia === "anual" ? "anual" : "mensual";
 
     const limite = Math.min(limiteModulos(planObj), CATEGORIAS.length);
+    const guardados = Array.isArray(u.modulos_elegidos)
+      ? u.modulos_elegidos.filter(Boolean)
+      : [];
     const modulosHabilitados =
       limite >= CATEGORIAS.length
         ? CATEGORIAS.map((c) => c.id)
-        : CATEGORIAS.slice(0, Math.max(1, limite)).map((c) => c.id);
+        : guardados.length > 0
+          ? guardados.slice(0, Math.max(1, limite))
+          : CATEGORIAS.slice(0, Math.max(1, limite)).map((c) => c.id);
 
     const subData = {
       id: u.id,
@@ -451,14 +456,17 @@ function Reinicio() {
           );
         }
         return (
-          <Inicio
+          <Categorias
+            categoria={categoria}
             planUsuario={planUsuario}
-            ultimoVideo={ultimoItem}
-            onAbrirVideo={abrirItem}
-            onNavegar={navegar}
-            pastilla={pastilla}
             modulosComprados={modulosComprados}
+            onAbrirVideo={abrirItem}
+            onCambiarCategoria={setCategoria}
+            onNavegar={navegar}
             onSolicitarCompra={solicitarCompra}
+            estado={estadoRep}
+            onEstado={cambiarEstado}
+            pastilla={pastilla}
           />
         );
     }
@@ -482,7 +490,7 @@ function Reinicio() {
             busqueda={busqueda}
             onBuscar={setBusqueda}
             onElegirCategoria={(catId) => navegar("categorias", catId)}
-            onInicio={() => navegar("inicio")}
+            onInicio={() => navegar(planUsuario ? "categorias" : "inicio")}
             onAyuda={() => setAyudaAbierta(true)}
             planUsuario={planUsuario}
             suscripcion={suscripcion}

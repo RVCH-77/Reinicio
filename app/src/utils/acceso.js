@@ -31,12 +31,15 @@ export const moduloDesbloqueado = (
   planUsuario = null,
 ) => {
   if (!moduloId) return false;
+  const objetivo = limpiarId(moduloId);
+  // Banco de ayuda está disponible para los 3 planes siempre que haya plan activo
+  if (objetivo === "banco-ayuda")
+    return nivelDe(planUsuario) >= 1 || Boolean(planUsuario);
   // Si tiene el plan completo (ej. nivel 3 o 'completo'), ve todo
   if (nivelDe(planUsuario) >= 3 || planUsuario === "completo") return true;
   if (!Array.isArray(modulosComprados) || modulosComprados.length === 0)
     return false;
 
-  const objetivo = limpiarId(moduloId);
   return modulosComprados.some((m) => limpiarId(m) === objetivo);
 };
 

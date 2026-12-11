@@ -19,6 +19,12 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
+// Evita que proxies o conexiones inactivas cierren el socket a medias
+app.use((req, res, next) => {
+  res.setHeader("Connection", "keep-alive");
+  next();
+});
+
 const RAIZ = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   "../..",
@@ -152,9 +158,14 @@ app.get("/api/documentos-estado", async (req, res, next) => {
   }
 });
 
-// Descarga segura de PDFs: valida existencia real en disco para no enviar JSON como descarga
+// Descarga segura de archivos: valida existencia real en disco para no enviar JSON como descarga
 app.get("/api/descargas/*", (req, res) => {
-  const relativo = decodeURIComponent(req.params[0] || "");
+  let relativo = "";
+  try {
+    relativo = decodeURIComponent(req.params[0] || "");
+  } catch {
+    return res.status(400).json({ error: "Ruta de archivo inválida." });
+  }
   const resultado = resolverRutaArchivoDescarga(relativo);
 
   if (!resultado) {
@@ -166,7 +177,9 @@ app.get("/api/descargas/*", (req, res) => {
   }
 
   const nombreDescarga = path.basename(resultado.ruta);
-  res.setHeader("Content-Type", "application/pdf");
+  if (path.extname(nombreDescarga).toLowerCase() === ".pdf") {
+    res.setHeader("Content-Type", "application/pdf");
+  }
   return res.download(resultado.ruta, nombreDescarga, (err) => {
     if (err && !res.headersSent) {
       res.status(404).json({ error: "Archivo no encontrado." });
@@ -174,7 +187,15 @@ app.get("/api/descargas/*", (req, res) => {
   });
 });
 
-app.get("/api/salud", (req, res) => res.json({ ok: true }));
+app.get("/api/salud", async (req, res) => {
+  try {
+    await db.query("SELECT 1");
+    res.json({ ok: true, db: "connected" });
+  } catch (err) {
+    console.error("Error en /api/salud:", err);
+    res.status(503).json({ ok: false, db: "disconnected" });
+  }
+});
 app.use("/api/auth", authRoutes);
 app.use("/api/catalogo", catalogoRoutes);
 app.use("/api/admin", adminRoutes);
@@ -190,7 +211,7 @@ const DIST_APP = path.join(RAIZ, "app", "dist");
 
 if (fs.existsSync(DIST_PANEL)) {
   app.use("/panel", express.static(DIST_PANEL));
-  app.get("/panel/*", (req, res) =>
+  app.get(["/panel", "/panel/*"], (req, res) =>
     res.sendFile(path.join(DIST_PANEL, "index.html")),
   );
 }

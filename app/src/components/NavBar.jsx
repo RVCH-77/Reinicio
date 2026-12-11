@@ -1,15 +1,16 @@
-export default function NavBar({ pagina }) {
+export default function NavBar({ pagina, onNavegar }) {
   return (
     <div className="nav-contenedor">
       <nav className="nav" aria-label="Secciones">
-        <span
+        <button
+          type="button"
           className={
             "nav__item" + (pagina === "categorias" ? " nav__item--activo" : "")
           }
-          style={{ cursor: "default" }}
+          onClick={() => onNavegar?.("categorias")}
         >
           Cursos
-        </span>
+        </button>
       </nav>
     </div>
   );
