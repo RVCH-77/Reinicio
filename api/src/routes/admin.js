@@ -4,7 +4,7 @@ import path from "node:path";
 import { db } from "../db.js";
 import { requiereAdmin } from "../middleware/auth.js";
 import { subirArchivos, CARPETA_UPLOADS } from "../middleware/subidas.js";
-import { videoParaPanel } from "../utils/formato.js";
+import { videoParaPanel, textoPlanoParaPanel } from "../utils/formato.js";
 
 const router = Router();
 router.use(requiereAdmin);
@@ -25,12 +25,9 @@ const borrarArchivo = async (carpeta, nombre) => {
   if (!nombre) return;
   try {
     await fs.unlink(path.join(CARPETA_UPLOADS, carpeta, nombre));
-  } catch {
-    /* ya no existía */
-  }
+  } catch { }
 };
 
-// Si algo falla después de subir, no dejamos archivos huérfanos
 const limpiarSubidas = async (req) => {
   await borrarArchivo("videos", req.files?.video?.[0]?.filename);
   await borrarArchivo("miniaturas", req.files?.miniatura?.[0]?.filename);
@@ -50,12 +47,10 @@ const validar = (b, { nuevo }) => {
   return errores;
 };
 
-// Campos opcionales nuevos: categoría dentro del módulo y marca de destacado
 const subcategoriaDe = (b) =>
   (b.subcategoria ? b.subcategoria.trim() : "") || null;
 const destacadoDe = (b) => (b.destacado === "1" ? 1 : 0);
 
-// Planes y categorías para los selects del formulario
 router.get("/opciones", async (req, res, next) => {
   try {
     const [planes] = await db.query(
@@ -211,54 +206,13 @@ const buscarTextoPlano = async (id) => {
   return filas[0];
 };
 
-const parsearContenidoTextoPlano = (rawContenido) => {
-  if (!rawContenido) {
-    return { descripcion: "", imagenUrl: null, pdfUrl: null };
-  }
-  try {
-    const parsed = JSON.parse(rawContenido);
-    if (parsed && typeof parsed === "object") {
-      return {
-        descripcion: parsed.descripcion || "",
-        imagenUrl: parsed.imagenUrl || null,
-        pdfUrl: parsed.pdfUrl || null,
-      };
-    }
-  } catch {
-    /* contenido de texto plano normal */
-  }
-  return { descripcion: String(rawContenido), imagenUrl: null, pdfUrl: null };
-};
-
-const armarContenidoTextoPlano = ({ descripcion, imagenUrl, pdfUrl }) =>
-  JSON.stringify({
-    descripcion: descripcion || "",
-    imagenUrl: imagenUrl || null,
-    pdfUrl: pdfUrl || null,
-  });
-
-const textoPlanoParaPanel = (fila) => {
-  if (!fila) return null;
-  const extra = parsearContenidoTextoPlano(fila.contenido);
-  return {
-    id: fila.id,
-    titulo: fila.titulo,
-    descripcion: extra.descripcion,
-    contenido: fila.contenido,
-    categoriaId: fila.categoria_id,
-    categoriaNombre: fila.categoria_nombre || "",
-    planId: fila.plan_id,
-    planNombre: fila.plan_nombre || "",
-    planNivel: fila.plan_nivel ?? 1,
-    imagenUrl: extra.imagenUrl,
-    pdfUrl: extra.pdfUrl,
-    orden: fila.orden,
-    estado: fila.estado || "",
-    publicado: Boolean(fila.publicado),
-    creadoEn: fila.creado_en,
-    actualizadoEn: fila.actualizado_en,
-  };
-};
+let soporteSubcategoriaTextoPlano = null;
+async function tieneColumnaSubcategoriaTextoPlano() {
+  if (soporteSubcategoriaTextoPlano !== null) return soporteSubcategoriaTextoPlano;
+  const [cols] = await db.query("SHOW COLUMNS FROM texto_plano LIKE 'subcategoria'");
+  soporteSubcategoriaTextoPlano = cols.length > 0;
+  return soporteSubcategoriaTextoPlano;
+}
 
 const limpiarSubidasTextoPlano = async (req) => {
   await borrarArchivo("videos", req.files?.video?.[0]?.filename);
@@ -274,10 +228,14 @@ const validarTextoPlano = (b) => {
   if (!Number(b.planId)) errores.planId = "Elige un plan.";
   if (b.estado && b.estado.trim().length > 40)
     errores.estado = "Estado no válido.";
+  if (b.subcategoria && b.subcategoria.trim().length > 150)
+    errores.subcategoria = "Máximo 150 letras.";
   return errores;
 };
 
 const estadoDe = (b) => (b.estado ? b.estado.trim() : "") || null;
+const subcategoriaTextoDe = (b) =>
+  (b.subcategoria ? b.subcategoria.trim() : "") || null;
 
 const resolverCategoriaId = async (valor) => {
   if (!valor) return null;
@@ -357,44 +315,46 @@ router.post("/texto-plano", subirArchivos, async (req, res, next) => {
     }
 
     const publicado = req.body.publicado === "1" ? 1 : 0;
-    const imagenUrl = imagen
-      ? `/uploads/documentacion/${imagen.filename}`
-      : null;
-    const pdfUrl = pdf ? `/uploads/documentacion/${pdf.filename}` : null;
-    const contenidoJson = armarContenidoTextoPlano({
-      descripcion: req.body.descripcion ? req.body.descripcion.trim() : "",
-      imagenUrl,
-      pdfUrl,
-    });
+    const descripcionLimpia = req.body.descripcion
+      ? req.body.descripcion.trim()
+      : "";
+    const ordenValor = Number(req.body.orden) || 1;
+    const soportaSub = await tieneColumnaSubcategoriaTextoPlano();
 
-    const [r] = await db.query(
-      `INSERT INTO texto_plano (categoria_id, plan_id, titulo, contenido, orden, publicado, estado)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
-      [
-        categoriaId,
-        planId,
-        req.body.titulo.trim(),
-        contenidoJson,
-        Number(req.body.orden) || 1,
-        publicado,
-        estadoDe(req.body),
-      ],
-    );
+    const [r] = soportaSub
+      ? await db.query(
+        `INSERT INTO texto_plano (titulo, descripcion, categoria_id, plan_id, orden, imagen, pdf, publicado, estado, subcategoria)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          req.body.titulo.trim(),
+          descripcionLimpia,
+          categoriaId,
+          planId,
+          ordenValor,
+          imagen?.filename ?? null,
+          pdf?.filename ?? null,
+          publicado,
+          estadoDe(req.body),
+          subcategoriaTextoDe(req.body),
+        ],
+      )
+      : await db.query(
+        `INSERT INTO texto_plano (titulo, descripcion, categoria_id, plan_id, orden, imagen, pdf, publicado, estado)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          req.body.titulo.trim(),
+          descripcionLimpia,
+          categoriaId,
+          planId,
+          ordenValor,
+          imagen?.filename ?? null,
+          pdf?.filename ?? null,
+          publicado,
+          estadoDe(req.body),
+        ],
+      );
 
     const guardado = await buscarTextoPlano(r.insertId);
-    if (!guardado) {
-      return res.status(201).json({
-        id: r.insertId,
-        titulo: req.body.titulo.trim(),
-        descripcion: req.body.descripcion ? req.body.descripcion.trim() : "",
-        categoriaId,
-        planId,
-        imagenUrl,
-        pdfUrl,
-        publicado: Boolean(publicado),
-      });
-    }
-
     return res.status(201).json(textoPlanoParaPanel(guardado));
   } catch (err) {
     await limpiarSubidasTextoPlano(req);
@@ -429,53 +389,69 @@ router.put("/texto-plano/:id", subirArchivos, async (req, res, next) => {
         .json({ error: "Revisa los campos marcados.", errores });
     }
 
-    const anterior = parsearContenidoTextoPlano(actual.contenido);
-    const nuevaImagenUrl = imagen
-      ? `/uploads/documentacion/${imagen.filename}`
-      : anterior.imagenUrl;
-    const nuevoPdfUrl = pdf
-      ? `/uploads/documentacion/${pdf.filename}`
-      : anterior.pdfUrl;
+    const nuevaImagen = imagen ? imagen.filename : actual.imagen;
+    const nuevoPdf = pdf ? pdf.filename : actual.pdf;
     const nuevaDescripcion =
       req.body.descripcion !== undefined
         ? req.body.descripcion.trim()
-        : anterior.descripcion;
+        : (actual.descripcion || "");
 
     const publicado = req.body.publicado === "1" ? 1 : 0;
-    const contenidoJson = armarContenidoTextoPlano({
-      descripcion: nuevaDescripcion,
-      imagenUrl: nuevaImagenUrl,
-      pdfUrl: nuevoPdfUrl,
-    });
+    const ordenValor = Number(req.body.orden) || Number(actual.orden) || 1;
+    const soportaSub = await tieneColumnaSubcategoriaTextoPlano();
 
-    await db.query(
-      `UPDATE texto_plano SET categoria_id = ?, plan_id = ?, titulo = ?,
-          contenido = ?, orden = ?, publicado = ?, estado = ?
-       WHERE id = ?`,
-      [
-        categoriaId,
-        planId,
-        req.body.titulo.trim(),
-        contenidoJson,
-        Number(req.body.orden) || actual.orden,
-        publicado,
-        estadoDe(req.body),
-        actual.id,
-      ],
-    );
-
-    if (imagen && anterior.imagenUrl) {
-      await borrarArchivo("documentacion", path.basename(anterior.imagenUrl));
+    if (soportaSub) {
+      await db.query(
+        `UPDATE texto_plano SET titulo = ?, descripcion = ?, categoria_id = ?, plan_id = ?,
+            orden = ?, imagen = ?, pdf = ?, publicado = ?, subcategoria = ?
+         WHERE id = ?`,
+        [
+          req.body.titulo.trim(),
+          nuevaDescripcion,
+          categoriaId,
+          planId,
+          ordenValor,
+          nuevaImagen,
+          nuevoPdf,
+          publicado,
+          subcategoriaTextoDe(req.body),
+          actual.id,
+        ],
+      );
+    } else {
+      await db.query(
+        `UPDATE texto_plano SET titulo = ?, descripcion = ?, categoria_id = ?, plan_id = ?,
+            orden = ?, imagen = ?, pdf = ?, publicado = ?
+         WHERE id = ?`,
+        [
+          req.body.titulo.trim(),
+          nuevaDescripcion,
+          categoriaId,
+          planId,
+          ordenValor,
+          nuevaImagen,
+          nuevoPdf,
+          publicado,
+          actual.id,
+        ],
+      );
     }
-    if (pdf && anterior.pdfUrl) {
-      await borrarArchivo("documentacion", path.basename(anterior.pdfUrl));
+
+    if (imagen && actual.imagen) {
+      await borrarArchivo("documentacion", actual.imagen);
+    }
+    if (pdf && actual.pdf) {
+      await borrarArchivo("documentacion", actual.pdf);
     }
 
     const actualizado = await buscarTextoPlano(actual.id);
     return res.json(textoPlanoParaPanel(actualizado));
   } catch (err) {
     await limpiarSubidasTextoPlano(req);
-    next(err);
+    console.error("Error en PUT /admin/texto-plano/:id:", err);
+    return res.status(500).json({
+      error: err.sqlMessage || err.message || "Error al actualizar el contenido.",
+    });
   }
 });
 
@@ -499,13 +475,12 @@ router.delete("/texto-plano/:id", async (req, res, next) => {
     const actual = await buscarTextoPlano(req.params.id);
     if (!actual)
       return res.status(404).json({ error: "Ese contenido ya no existe." });
-    const anterior = parsearContenidoTextoPlano(actual.contenido);
     await db.query("DELETE FROM texto_plano WHERE id = ?", [actual.id]);
-    if (anterior.imagenUrl) {
-      await borrarArchivo("documentacion", path.basename(anterior.imagenUrl));
+    if (actual.imagen) {
+      await borrarArchivo("documentacion", actual.imagen);
     }
-    if (anterior.pdfUrl) {
-      await borrarArchivo("documentacion", path.basename(anterior.pdfUrl));
+    if (actual.pdf) {
+      await borrarArchivo("documentacion", actual.pdf);
     }
     res.json({ ok: true });
   } catch (err) {

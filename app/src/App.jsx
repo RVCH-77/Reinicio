@@ -420,12 +420,14 @@ function Reinicio() {
   const mostrarVentas = pagina === "inicio" && !planUsuario && !busqueda.trim();
 
   const renderPagina = () => {
-    if (busqueda.trim()) {
+        if (busqueda.trim()) {
       return (
         <Resultados
           busqueda={busqueda}
           planUsuario={planUsuario}
+          modulosComprados={modulosComprados}
           onAbrirVideo={abrirItem}
+          onSolicitarCompra={solicitarCompra}
           onLimpiar={() => setBusqueda("")}
         />
       );

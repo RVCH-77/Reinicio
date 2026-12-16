@@ -1,5 +1,4 @@
-// Convierte filas de MySQL a la forma que ya usa la app Reinicio,
-// así el frontend casi no tuvo que cambiar.
+// Convierte filas de MySQL a la forma que ya usa la app Reinicio, así el frontend casi no tuvo que cambiar.
 
 const DIAS_NUEVO = 14;
 
@@ -23,7 +22,6 @@ const normalizarRutaUpload = (archivo, carpeta) => {
   if (limpia.startsWith(`${carpeta}/`)) {
     return `/uploads/${limpia}`;
   }
-
   return `/uploads/${carpeta}/${limpia}`;
 };
 
@@ -96,6 +94,7 @@ export const textoPlanoParaApp = (tp) => ({
   titulo: tp.titulo,
   descripcion: tp.descripcion,
   categoria: tp.categoria_slug,
+  subcategoria: tp.subcategoria || null,
   planRequerido: tp.plan_clave,
   orden: tp.orden,
   estado: tp.estado || null,
@@ -111,6 +110,7 @@ export const textoPlanoParaPanel = (tp) => ({
   descripcion: tp.descripcion,
   categoriaId: tp.categoria_id,
   categoria: tp.categoria_nombre,
+  subcategoria: tp.subcategoria || "",
   planId: tp.plan_id,
   plan: tp.plan_nombre,
   planNivel: tp.plan_nivel,

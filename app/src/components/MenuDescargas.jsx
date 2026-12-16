@@ -23,10 +23,23 @@ const normalizar = (t = "") =>
 
 function obtenerUrlDescarga(origen) {
   if (!origen) return null;
-  const limpio = String(origen).replace(/^https?:\/\/[^/]+/, "");
+  const limpio = String(origen).replace(/^https?:\/\/[^/]+/, "").trim();
+
   const partes = limpio.split("/uploads/");
-  if (partes.length < 2) return origen;
-  return `/api/descargas/${partes[1]}`;
+  if (partes.length >= 2) {
+    return `/api/descargas/${partes[1].replace(/^\/+/, "")}`;
+  }
+
+  if (limpio.startsWith("/api/descargas/")) {
+    return limpio;
+  }
+
+  const sinBarra = limpio.replace(/^\/+/, "");
+  if (sinBarra.startsWith("documento_estado/")) {
+    return `/api/descargas/${sinBarra}`;
+  }
+
+  return `/api/descargas/documento_estado/${sinBarra}`;
 }
 
 export default function MenuDescargas({ estado }) {

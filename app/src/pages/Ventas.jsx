@@ -22,31 +22,47 @@ const PILARES = [
   [BarChart3, "Equilibrio personal"],
 ];
 
-// Beneficios por posición del plan (estándar, plus, premium).
-const BENEFICIOS = [
-  [
-    "1 módulo a tu elección",
-    "Acceso a Banco de ayuda",
-    "Calidad HD",
-    "1 dispositivo a la vez",
-  ],
-  [
-    "Hasta 3 módulos a tu elección",
-    "Acceso a Banco de ayuda",
-    "Calidad HD",
-    "Descargas sin conexión",
-    "2 dispositivos a la vez",
-  ],
-  [
-    "Todos los módulos",
-    "Acceso a Banco de ayuda",
-    "Material descargable",
-    "Constancia al terminar",
-    "4 dispositivos a la vez",
-  ],
+const PLANES_BASE = [
+  {
+    id: "estandar",
+    nombre: "Plan estándar",
+    precioMensual: 50,
+    nivel: 1,
+    beneficios: [
+      "1 módulo a tu elección",
+      "Acceso a Banco de ayuda",
+      "Calidad HD",
+      "1 dispositivo a la vez",
+    ],
+  },
+  {
+    id: "plus",
+    nombre: "Plan plus",
+    precioMensual: 100,
+    nivel: 2,
+    beneficios: [
+      "Hasta 3 módulos a tu elección",
+      "Acceso a Banco de ayuda",
+      "Calidad HD",
+      "Descargas sin conexión",
+      "2 dispositivos a la vez",
+    ],
+  },
+  {
+    id: "premium",
+    nombre: "Plan premium",
+    precioMensual: 200,
+    nivel: 3,
+    beneficios: [
+      "Todos los módulos",
+      "Acceso a Banco de ayuda",
+      "Material descargable",
+      "Constancia al terminar",
+      "4 dispositivos a la vez",
+    ],
+  },
 ];
 
-// Página de inicio pensada para vender suscripciones: banner, módulos, planes y pie.
 export default function Ventas({
   planUsuario,
   onNavegar,
@@ -54,11 +70,22 @@ export default function Ventas({
   onIrSeccion,
 }) {
   const [sinBanner, setSinBanner] = useState(false);
-  const planes = [...PLANES].sort((a, b) => (a.nivel ?? 0) - (b.nivel ?? 0));
+
+  const planes = PLANES_BASE.map((base, idx) => {
+    const desdeCatalogo = Array.isArray(PLANES)
+      ? PLANES.find((p) => p.id === base.id) || PLANES[idx]
+      : null;
+    return {
+      ...base,
+      ...(desdeCatalogo || {}),
+      nombre: base.nombre,
+      precioMensual: base.precioMensual,
+      beneficios: base.beneficios,
+    };
+  });
 
   return (
     <div className="ventas">
-      {/* Banner: solo imagen (app/public/img/banner.jpg), sin video */}
       <section className="ventas-banner" id="inicio" aria-label="Presentación">
         <div className="ventas-banner__texto">
           <span className="ventas-banner__etiqueta">
@@ -184,17 +211,15 @@ export default function Ventas({
           Herramientas prácticas para reconstruirte y avanzar.
         </p>
         <div className="modulos-grid modulos-grid--fila ventas-modulos">
-          {[{ id: "banco-ayuda", nombre: "Banco de ayuda" }, ...CATEGORIAS].map(
-            (c) => (
-              <ModuloCard
-                key={c.id}
-                compacto
-                categoria={c}
-                bloqueado
-                onClick={() => onIrSeccion("planes")}
-              />
-            ),
-          )}
+          {CATEGORIAS.map((c) => (
+            <ModuloCard
+              key={c.id}
+              compacto
+              categoria={c}
+              bloqueado
+              onClick={() => onIrSeccion("planes")}
+            />
+          ))}
         </div>
       </section>
 
@@ -210,7 +235,7 @@ export default function Ventas({
         </p>
         <div className="ventas-planes">
           {planes.map((plan, i) => {
-            const popular = planes.length === 3 && i === 1;
+            const popular = i === 1;
             return (
               <article
                 key={plan.id}
@@ -226,7 +251,7 @@ export default function Ventas({
                   <strong>{formatoMXN(plan.precioMensual)}</strong> MXN/mes
                 </p>
                 <ul>
-                  {(BENEFICIOS[i] ?? []).map((b) => (
+                  {plan.beneficios.map((b) => (
                     <li key={b}>
                       <Check size={16} aria-hidden="true" /> {b}
                     </li>

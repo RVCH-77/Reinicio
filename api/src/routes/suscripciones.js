@@ -12,43 +12,20 @@ router.post("/suscripciones/verificar-cuenta", async (req, res) => {
     const correo = String(body.correo || body.email || "")
       .trim()
       .toLowerCase();
-    const whatsappLimpio = String(body.whatsapp || body.telefono || "").replace(
-      /\D/g,
-      "",
-    );
 
-    if (!correo && whatsappLimpio.length < 10) {
+    if (!correo) {
       return res.json({ existe: false });
     }
 
-    const condiciones = [];
-    const params = [];
-
-    if (correo) {
-      condiciones.push("LOWER(correo) = ?");
-      params.push(correo);
-    }
-
-    if (whatsappLimpio.length >= 10) {
-      condiciones.push(
-        "REPLACE(REPLACE(REPLACE(REPLACE(COALESCE(whatsapp, ''), ' ', ''), '-', ''), '(', ''), ')', '') LIKE ?",
-      );
-      params.push(`%${whatsappLimpio}`);
-    }
-
     const [rows] = await db.query(
-      `SELECT id, correo, whatsapp FROM usuarios_suscripciones WHERE ${condiciones.join(" OR ")} LIMIT 1`,
-      params,
+      "SELECT id, correo FROM usuarios_suscripciones WHERE LOWER(correo) = ? LIMIT 1",
+      [correo],
     );
 
     if (rows.length > 0) {
-      const coincideCorreo =
-        correo && String(rows[0].correo || "").trim().toLowerCase() === correo;
       return res.json({
         existe: true,
-        error: coincideCorreo
-          ? "Ya existe una cuenta registrada con este correo electrónico."
-          : "Ya existe una cuenta registrada con este número de WhatsApp.",
+        error: "Ya existe una cuenta registrada con este correo electrónico.",
       });
     }
 
@@ -162,7 +139,7 @@ router.post("/suscripciones", async (req, res) => {
       modulosElegidos.length > 0 ? JSON.stringify(modulosElegidos) : null;
 
     const [existente] = await db.query(
-      "SELECT id FROM usuarios_suscripciones WHERE correo = ? LIMIT 1",
+      "SELECT id FROM usuarios_suscripciones WHERE LOWER(correo) = ? LIMIT 1",
       [correo],
     );
     if (existente.length > 0) {
