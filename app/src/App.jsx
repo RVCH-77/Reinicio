@@ -430,7 +430,9 @@ function Reinicio() {
         <Resultados
           busqueda={busqueda}
           planUsuario={planUsuario}
+          modulosComprados={modulosComprados}
           onAbrirVideo={abrirItem}
+          onSolicitarCompra={solicitarCompra}
           onLimpiar={() => setBusqueda("")}
         />
       );

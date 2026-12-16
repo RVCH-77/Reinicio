@@ -14,7 +14,7 @@ import SelectorEstado from "./SelectorEstado";
 import { CATEGORIAS } from "../data/cursos";
 
 const normalizar = (t = "") =>
-  t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+  t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
 
 export default function Header({
   busqueda,
@@ -35,10 +35,10 @@ export default function Header({
 
   const catalogosFiltrados = q
     ? CATEGORIAS.filter(
-        (c) =>
-          normalizar(c.nombre).includes(q) ||
-          normalizar(String(c.id)).includes(q),
-      )
+      (c) =>
+        normalizar(c.nombre).includes(q) ||
+        normalizar(String(c.id)).includes(q),
+    )
     : CATEGORIAS;
 
   const seleccionarCatalogo = (catId) => {
@@ -127,9 +127,9 @@ export default function Header({
                   onBuscar("");
                   setEnfocado(false);
                 }
-                if (e.key === "Enter" && q && catalogosFiltrados.length === 1) {
+                if (e.key === "Enter") {
                   e.preventDefault();
-                  seleccionarCatalogo(catalogosFiltrados[0].id);
+                  setEnfocado(false);
                 }
               }}
               aria-label="Buscar catálogos y cursos"

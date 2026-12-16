@@ -11,7 +11,7 @@ import {
   Signal,
 } from "lucide-react";
 import IconoCategoria from "./IconoCategoria";
-import { VIDEOS } from "../data/cursos";
+import { VIDEOS, TEXTO_PLANO } from "../data/cursos";
 import {
   descripcionModulo,
   slugModulo,
@@ -47,6 +47,14 @@ const guardar = (clave, valor) => {
   }
 };
 
+const normalizarTextoPlano = (tp) => ({
+  ...tp,
+  id: tp.id ? `tp-${tp.id}` : tp.id,
+  miniaturaUrl: tp.imagenUrl || tp.miniaturaUrl || null,
+  descripcion: tp.descripcion || tp.titulo || "",
+  planRequerido: tp.planRequerido || tp.planClave || "estandar",
+});
+
 // Pantalla de un curso/módulo: progreso, tira de videos, reproductor y panel de detalle.
 export default function ModuloVista({ categoria, planUsuario, onAbrirVideo }) {
   const [filtro, setFiltro] = useState("todos");
@@ -64,21 +72,37 @@ export default function ModuloVista({ categoria, planUsuario, onAbrirVideo }) {
     setActivoId(null);
   }, [categoria.id]);
 
-  const videos = useMemo(
-    () => VIDEOS.filter((v) => v.categoria === categoria.id),
-    [categoria.id],
-  );
-
-  // Submenú de categorías del módulo: las iniciales más las que traigan los videos (campo "subcategoria").
+  // Submenú de categorías del módulo: solo las propias del módulo actual.
   const subcategorias = useMemo(() => {
     const lista = [...subcategoriasIniciales(categoria.nombre)];
-    videos.forEach((v) => {
+    const deVideos = VIDEOS.filter((v) => v.categoria === categoria.id);
+    deVideos.forEach((v) => {
       const nombre =
         typeof v.subcategoria === "string" ? v.subcategoria.trim() : "";
       if (nombre && !lista.some((s) => igual(s, nombre))) lista.push(nombre);
     });
     return lista;
-  }, [videos, categoria.nombre]);
+  }, [categoria.id, categoria.nombre]);
+
+  // Solo elementos del módulo que pertenecen a una subcategoría de este módulo.
+  const videos = useMemo(() => {
+    const deVideos = VIDEOS.filter((v) => v.categoria === categoria.id);
+    const deTextos = (TEXTO_PLANO || [])
+      .filter(
+        (tp) =>
+          tp.categoria === categoria.id ||
+          igual(tp.categoriaSlug, categoria.slug) ||
+          igual(tp.categoriaNombre, categoria.nombre),
+      )
+      .map(normalizarTextoPlano);
+
+    const combinados = [...deVideos, ...deTextos];
+    if (!subcategorias.length) return combinados;
+
+    return combinados.filter((item) =>
+      subcategorias.some((s) => igual(item.subcategoria, s)),
+    );
+  }, [categoria.id, categoria.slug, categoria.nombre, subcategorias]);
 
   const esVisto = (v) => vistos.includes(v.id);
   const esDestacado = (v) => Boolean(v.destacado) || destacados.includes(v.id);
@@ -146,7 +170,7 @@ export default function ModuloVista({ categoria, planUsuario, onAbrirVideo }) {
   const nivel = NIVELES[nivelDe(activo.planRequerido)] ?? "Inicial";
 
   const FILTROS = [
-    ["todos", "Todos", videos.length],
+    ["todos", "Todos", deLaCategoria.length],
     ["destacados", "Destacados", nDestacados],
     ["vistos", "Vistos", nVistos],
   ];
@@ -310,7 +334,7 @@ export default function ModuloVista({ categoria, planUsuario, onAbrirVideo }) {
 
       {deLaCategoria.length === 0 ? (
         <p className="subcategorias__vacio">
-          Aún no hay videos en esta categoría. Pronto se publicarán.
+          Aún no hay contenidos en esta categoría. Pronto se publicarán.
         </p>
       ) : (
         <div className="curso">
@@ -345,24 +369,26 @@ export default function ModuloVista({ categoria, planUsuario, onAbrirVideo }) {
                 {!activo.miniaturaUrl && (
                   <p className="curso__titulo-grande">{activo.titulo}</p>
                 )}
-                <button
-                  type="button"
-                  className={
-                    "curso__play" + (libre ? "" : " curso__play--bloqueado")
-                  }
-                  onClick={() => onAbrirVideo(activo)}
-                  aria-label={
-                    libre
-                      ? `Reproducir ${activo.titulo}`
-                      : `Desbloquear ${activo.titulo}`
-                  }
-                >
-                  {libre ? (
-                    <Play size={30} fill="currentColor" />
-                  ) : (
-                    <Lock size={28} />
-                  )}
-                </button>
+                {(activo.videoUrl || !libre) && (
+                  <button
+                    type="button"
+                    className={
+                      "curso__play" + (libre ? "" : " curso__play--bloqueado")
+                    }
+                    onClick={() => onAbrirVideo(activo)}
+                    aria-label={
+                      libre
+                        ? `Reproducir ${activo.titulo}`
+                        : `Desbloquear ${activo.titulo}`
+                    }
+                  >
+                    {libre ? (
+                      <Play size={30} fill="currentColor" />
+                    ) : (
+                      <Lock size={28} />
+                    )}
+                  </button>
+                )}
               </>
             )}
           </div>
@@ -413,7 +439,9 @@ export default function ModuloVista({ categoria, planUsuario, onAbrirVideo }) {
 
             {siguiente && (
               <div className="curso__siguiente-bloque">
-                <small>Siguiente video</small>
+                <small>
+                  {siguiente.videoUrl ? "Siguiente video" : "Siguiente contenido"}
+                </small>
                 <button
                   type="button"
                   className="curso__siguiente"

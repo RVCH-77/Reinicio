@@ -37,6 +37,8 @@ const COLUMNAS = [
   ["videos", "destacado", "TINYINT(1) NOT NULL DEFAULT 0"],
   // Estado de la República al que pertenece un PDF (para el selector de Jurídico)
   ["texto_plano", "estado", "VARCHAR(40) NULL"],
+  // Subcategoría dentro del módulo para contenido de texto plano / imágenes / PDFs
+  ["texto_plano", "subcategoria", "VARCHAR(150) NULL"],
   // Cuántos módulos incluye el plan (1, 3...). Vacío = lo deduce la app por el nivel del plan
   ["planes", "max_modulos", "INT NULL"],
   // IDs de planes recurrentes creados en Openpay by BBVA
