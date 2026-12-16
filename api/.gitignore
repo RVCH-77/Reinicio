@@ -1,6 +1,16 @@
-node_modules
+node_modules/
 .env
+.env.*
+*.env
+*.env.*
+!.env.example
+*.pem
+*.key
+*.log
 uploads/videos/*
 uploads/miniaturas/*
+uploads/documento_estado/*
+uploads/documentos-estado/*
 !uploads/videos/.gitkeep
 !uploads/miniaturas/.gitkeep
+!uploads/documento_estado/.gitkeep

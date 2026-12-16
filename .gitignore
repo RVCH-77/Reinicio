@@ -1,15 +1,141 @@
+# ==============================================================================
+# Dependencias y cachés (Node / Vite)
+# ==============================================================================
 node_modules/
-*/node_modules/
+**/node_modules/
+.vite/
+**/.vite/
+.cache/
+.npm/
+.pnp
+.pnp.js
+coverage/
+*.tsbuildinfo
+
+# Nota: app/dist/ y panel/dist/ SÍ se versionan intencionalmente porque IIS
+# y la API los sirven directamente en producción (ver DOCUMENTACION.md).
+
+# ==============================================================================
+# Variables de entorno y variantes de .env (NUNCA subir a Git)
+# ==============================================================================
 .env
+.env.*
 **/.env
+**/.env.*
+*.env
+**/*.env
+*.env.*
+**/*.env.*
+.envrc
+**/.envrc
+env.txt
+env.local
+env.dev*
+env.prod*
+env.backup*
+env.respaldo*
+!.env.example
+!**/.env.example
+
+# ==============================================================================
+# Llaves privadas, certificados y archivos de credenciales
+# ==============================================================================
+*.pem
+*.key
+*.pfx
+*.p12
+*.crt
+*.cer
+*.der
+*.jks
+*.keystore
+id_rsa*
+id_ed25519*
+*credenciales*
+*credentials*
+*llaves*.txt
+*llaves*.json
+*secret*.txt
+*secret*.json
+*secret*.yml
+*secret*.yaml
+*passwords*.txt
+*contrasenas*.txt
+service-account*.json
+*firebase-adminsdk*.json
+
+# ==============================================================================
+# Respaldos de base de datos, configs y temporales
+# ==============================================================================
+*respaldo*.sql
+*backup*.sql
+*dump*.sql
+*export*.sql
+*copia*.sql
+*.sql.gz
+*.sql.zip
+*.sql.bak
+*.db
+*.sqlite
+*.sqlite3
+*.bak
+*.old
+*.orig
+*.respaldo*
+web.config.respaldo*
+web.config.bak*
+web.config.local
+*.tmp
+*.temp
+*.swp
+*.swo
+*.pid
+tmp/
+temp/
+
+# ==============================================================================
+# Archivos subidos y multimedia pesada
+# ==============================================================================
 api/uploads/videos/*
 api/uploads/miniaturas/*
+api/uploads/documento_estado/*
+api/uploads/documentos-estado/*
 !api/uploads/videos/.gitkeep
 !api/uploads/miniaturas/.gitkeep
+!api/uploads/documento_estado/.gitkeep
+api/uploads/documentacion/*.zip
+api/uploads/documentacion/*.rar
+api/uploads/documentacion/*.7z
 archivos/
 *.mp4
 *.mov
 *.avi
 *.mkv
+*.webm
+*.zip
+*.rar
+*.7z
+
+# ==============================================================================
+# Logs y procesos (PM2 / npm)
+# ==============================================================================
 *.log
-api/uploads/documentacion/*.zip
+logs/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.pm2/
+
+# ==============================================================================
+# Sistema operativo e IDEs
+# ==============================================================================
+.DS_Store
+._*
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
