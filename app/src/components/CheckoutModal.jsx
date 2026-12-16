@@ -1,12 +1,10 @@
 import { useState } from "react";
-import { CheckCircle2, Loader2, ArrowRight, Check } from "lucide-react";
+import { CheckCircle2, Loader2, ArrowRight, Check, Lock } from "lucide-react";
 import Modal from "./Modal";
 import PastillaElegir from "./PastillaElegir";
 import {
-  crearSuscripcion,
+  crearSuscripcionOpenpay,
   verificarCuentaExistente,
-  TARJETA_PRUEBA,
-  TARJETA_RECHAZADA,
 } from "../services/pagos";
 import { formatoMXN, precioDe, limiteModulos } from "../utils/acceso";
 import { MOTIVOS_ESTAR_AQUI, REDES, OTROS_CANALES } from "../data/registro";
@@ -88,8 +86,10 @@ export default function CheckoutModal({
     setErrores((prev) => ({ ...prev, [campo]: undefined }));
     setRegistro((f) => ({ ...f, [campo]: valor }));
   };
-  const cambiarTar = (campo, valor) =>
+  const cambiarTar = (campo, valor) => {
+    setErrores((prev) => ({ ...prev, [campo]: undefined }));
     setTarjeta((f) => ({ ...f, [campo]: valor }));
+  };
 
   const validarRegistro = () => {
     const e = {};
@@ -179,7 +179,7 @@ export default function CheckoutModal({
         setCuentaDuplicada(true);
         setErrores((prev) => ({
           ...prev,
-          correo: MENSAJE_CUENTA_EXISTENTE,
+          correo: data?.error || MENSAJE_CUENTA_EXISTENTE,
         }));
         return;
       }
@@ -221,7 +221,7 @@ export default function CheckoutModal({
 
     setEstado("procesando");
     try {
-      const sub = await crearSuscripcion({
+      const sub = await crearSuscripcionOpenpay({
         planId: plan.id,
         periodo,
         moduloId: moduloElegido,
@@ -237,13 +237,7 @@ export default function CheckoutModal({
           canal_origen: registro.comoSeEntero,
           ocupacion: registro.dedicacion.trim() || null,
         },
-        tarjeta: {
-          correo: registro.correo,
-          nombre: tarjeta.nombre,
-          numero: tarjeta.numero,
-          vence: tarjeta.vence,
-          cvc: tarjeta.cvc,
-        },
+        tarjeta,
       });
       guardarPerfil();
       onExito({
@@ -269,7 +263,6 @@ export default function CheckoutModal({
       nombres.length > 1
         ? `${nombres.slice(0, -1).join(", ")} y ${nombres[nombres.length - 1]}`
         : nombres[0];
-    // El mensaje cambia según lo que se contrató
     const textoModulos = esCompleto
       ? "Todos los módulos están desbloqueados."
       : limite === 1
@@ -589,7 +582,8 @@ export default function CheckoutModal({
           >
             {procesando ? (
               <>
-                <Loader2 size={18} className="girando" /> Procesando pago
+                <Loader2 size={18} className="girando" /> Procesando pago con
+                Openpay...
               </>
             ) : (
               `Pagar ${formatoMXN(precio)} MXN`
@@ -603,6 +597,7 @@ export default function CheckoutModal({
               style={{ color: "#111827" }}
               onClick={() => {
                 setErrores({});
+                setErrorPago("");
                 setEstado("registro");
               }}
             >
@@ -610,9 +605,17 @@ export default function CheckoutModal({
             </button>
           )}
 
-          <p className="checkout__nota">
-            Modo de prueba: usa {TARJETA_PRUEBA} para un pago aprobado o{" "}
-            {TARJETA_RECHAZADA} para ver un rechazo. No se cobra nada.
+          <p
+            className="checkout__nota"
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: "6px",
+            }}
+          >
+            <Lock size={13} aria-hidden="true" />
+            Pago cifrado y procesado de forma segura por Openpay by BBVA.
           </p>
         </form>
       )}

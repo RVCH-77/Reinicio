@@ -39,8 +39,15 @@ const COLUMNAS = [
   ["texto_plano", "estado", "VARCHAR(40) NULL"],
   // Cuántos módulos incluye el plan (1, 3...). Vacío = lo deduce la app por el nivel del plan
   ["planes", "max_modulos", "INT NULL"],
+  // IDs de planes recurrentes creados en Openpay by BBVA
+  ["planes", "openpay_plan_mensual_id", "VARCHAR(80) NULL"],
+  ["planes", "openpay_plan_anual_id", "VARCHAR(80) NULL"],
   // Módulos seleccionados por el suscriptor (JSON array de slugs)
   ["usuarios_suscripciones", "modulos_elegidos", "TEXT NULL"],
+  // Referencias de cliente y suscripción en Openpay by BBVA
+  ["usuarios_suscripciones", "openpay_customer_id", "VARCHAR(80) NULL"],
+  ["usuarios_suscripciones", "openpay_subscription_id", "VARCHAR(80) NULL"],
+  ["usuarios_suscripciones", "openpay_status", "VARCHAR(40) NULL"],
 ];
 
 export async function migrar() {

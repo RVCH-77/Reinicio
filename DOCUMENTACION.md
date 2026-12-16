@@ -76,6 +76,11 @@ Base de datos: `reinicio` (charset `utf8mb4`).
 - `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME=reinicio`
 - `ADMIN_USER`, `ADMIN_PASS`, `JWT_SECRET`
 - `MAX_VIDEO_MB=500`
+- **Openpay by BBVA (pagos y suscripciones):**
+  - `OPENPAY_MERCHANT_ID` (ID de comercio `m...` del mismo ambiente que las llaves)
+  - `OPENPAY_PUBLIC_KEY` (`pk_...`)
+  - `OPENPAY_PRIVATE_KEY` (`sk_...`)
+  - `OPENPAY_SANDBOX` (`true` para Modo de pruebas / Sandbox, `false` para Producción)
 
 ### Rutas principales (`api/src/server.js`)
 - **Salud:**
@@ -89,6 +94,13 @@ Base de datos: `reinicio` (charset `utf8mb4`).
 - **Panel administrativo:**
   - `POST /api/auth/login` → valida `ADMIN_USER` / `ADMIN_PASS` y emite JWT (8h).
   - `/api/admin/*` → protegido con `Authorization: Bearer <token>` para gestionar videos y opciones.
+- **Suscripciones y pagos (Openpay by BBVA — `api/src/routes/suscripciones.js`):**
+  - `GET /api/suscripciones/openpay-config` → devuelve `{ configurado, merchantId, publicKey, sandbox }` para inicializar `openpay.js` en el navegador.
+  - `POST /api/suscripciones/verificar-cuenta` → verifica si ya existe una cuenta activa por correo o WhatsApp.
+  - `POST /api/suscripciones/openpay` → crea/reutiliza el plan recurrente en Openpay, crea el cliente, asocia la tarjeta tokenizada (`tokenId` + `deviceSessionId`), activa la suscripción y devuelve JWT.
+  - `POST /api/suscripciones/openpay/webhook` → recibe el código de verificación de Openpay (`type: "verification"`) y notificaciones de cobros exitosos o fallidos.
+  - `POST /api/suscripciones/cancelar` → cancela la suscripción en Openpay y la marca `cancelada` en MySQL (requiere JWT de suscriptor).
+  - `POST /api/suscripciones/login` → autentica suscriptores activos con `bcryptjs` y devuelve JWT + `modulos_elegidos`.
 
 ---
 
@@ -152,3 +164,59 @@ cd C:\inetpub\wwwroot\reinicio
 npm run iniciar
 ```
 *(Si se cierra esa ventana de PowerShell, la API se detiene).*
+
+---
+
+## 8. Integración de pagos y suscripciones con Openpay by BBVA
+
+El checkout de la app (`app/src/components/CheckoutModal.jsx` + `app/src/services/pagos.js`) tokeniza las tarjetas directo en el navegador usando los scripts oficiales de Openpay (`openpay.v1.min.js` y `openpay-data.v1.min.js`), de modo que los datos sensibles de tarjeta **nunca tocan el servidor**.
+
+### Paso 1: Configurar credenciales en `api/.env`
+Agrega estas 4 variables en `api/.env` (nunca en `api/.env.example` ni en Git):
+
+```env
+OPENPAY_MERCHANT_ID=tu_id_de_comercio
+OPENPAY_PUBLIC_KEY=pk_tu_llave_publica
+OPENPAY_PRIVATE_KEY=sk_tu_llave_privada
+OPENPAY_SANDBOX=true
+```
+
+**Dónde obtenerlas en Openpay:**
+1. Entra a tu portal de Openpay y verifica el ambiente:
+   - **Modo de pruebas (Sandbox):** `OPENPAY_SANDBOX=true` (usa `sandbox-api.openpay.mx`).
+   - **Producción:** `OPENPAY_SANDBOX=false` (usa `api.openpay.mx`).
+2. En **Configuraciones → Llaves API** copia **Llave pública (`pk_...`)** y **Llave secreta (`sk_...`)**.
+3. Copia el **ID de comercio** (`m...`, ~20 caracteres) desde la barra superior del Portal Openpay / Dashboard (**importante:** debe corresponder al **mismo ambiente** que las llaves `pk_`/`sk_`; si mezclas Sandbox con Producción devolverá `The api key or merchant id are invalid`).
+
+### Paso 2: Reiniciar la API (migración automática)
+Al iniciar, `api/src/migraciones.js` agrega automáticamente las columnas necesarias si aún no existen:
+- En `planes`: `openpay_plan_mensual_id`, `openpay_plan_anual_id`.
+- En `usuarios_suscripciones`: `modulos_elegidos`, `openpay_customer_id`, `openpay_subscription_id`, `openpay_status`.
+
+La primera vez que un usuario se suscribe a un plan (mensual o anual), el backend crea el plan recurrente en Openpay automáticamente y guarda su ID en la tabla `planes`.
+
+### Paso 3: Probar en Sandbox (`OPENPAY_SANDBOX=true`)
+Tarjetas oficiales de prueba de Openpay (cualquier fecha futura, ej. `12/29`, y CVC `123`):
+- **Aprobada (Visa):** `4111 1111 1111 1111`
+- **Aprobada (Mastercard):** `5424 1811 1111 1111`
+- **Rechazada (fondos insuficientes):** `4000 0000 0000 0002`
+- **Rechazada (expirada):** `4000 0000 0000 0069`
+
+### Paso 4: Configurar el Webhook en Openpay (producción)
+1. En el panel de Openpay → **Configuraciones → Webhooks → Agregar**, registra:
+   - **URL:** `https://<tu-dominio>/api/suscripciones/openpay/webhook`
+   - **Eventos:** `charge.succeeded`, `charge.failed`, `subscription.charge.failed`.
+2. Openpay enviará un evento `verification` con un `verification_code`; lo puedes ver en los logs de la API:
+   ```powershell
+   & "$env:APPDATA\npm\pm2.cmd" logs reinicio-api --lines 30 --nostream
+   ```
+3. Ingresa ese código en Openpay para activar el webhook.
+
+### Checklist para pasar de Sandbox a Producción
+1. Completar el alta fiscal/bancaria en el Portal Openpay para habilitar credenciales productivas.
+2. Reemplazar `OPENPAY_MERCHANT_ID`, `OPENPAY_PUBLIC_KEY` y `OPENPAY_PRIVATE_KEY` en `C:\inetpub\wwwroot\reinicio\api\.env` por las de producción y cambiar `OPENPAY_SANDBOX=false`.
+3. Si los planes ya tenían IDs de Sandbox en MySQL, limpiarlos (o se recrearán si cambian):
+   ```sql
+   UPDATE planes SET openpay_plan_mensual_id = NULL, openpay_plan_anual_id = NULL;
+   ```
+4. Reiniciar la API con PM2 (`& "$env:APPDATA\npm\pm2.cmd" restart reinicio-api`).

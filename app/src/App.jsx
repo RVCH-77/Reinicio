@@ -11,7 +11,6 @@ import TextoPlanoModal from "./components/TextoPlanoModal";
 import AyudaModal from "./components/AyudaModal";
 import Modal from "./components/Modal";
 import Toast from "./components/Toast";
-import Inicio from "./pages/Inicio";
 import Ventas from "./pages/Ventas";
 import Suscripciones from "./pages/Suscripciones";
 import Nuevo from "./pages/Nuevo";
@@ -33,6 +32,7 @@ import {
   limiteModulos,
 } from "./utils/acceso";
 import { leerEstado, guardarEstado } from "./data/estados";
+import { cancelarSuscripcionApi } from "./services/pagos";
 
 const CLAVE_SESION_SUSCRIPTOR = "reinicio_suscriptor_sesion";
 
@@ -197,7 +197,7 @@ function Reinicio() {
     return () => clearTimeout(t);
   }, [toast]);
 
-  // Se llama desde el checkout, después de pagar: guarda la pastilla y abre el video de bienvenida.
+  // Se llama desde el checkout, después de confirmar el SPEI: guarda la pastilla y abre el video de bienvenida.
   const elegirPastilla = (tipo) => {
     setPastilla(tipo);
     try {
@@ -387,7 +387,12 @@ function Reinicio() {
     }
   };
 
-  const cancelarSuscripcion = () => {
+  const cancelarSuscripcion = async () => {
+    try {
+      await cancelarSuscripcionApi(suscripcion?.token);
+    } catch {
+      // si falla la red, igual limpiamos la sesión local
+    }
     setSuscripcion(null);
     setModulosComprados([]);
     guardarSesionEnStorage(null);
